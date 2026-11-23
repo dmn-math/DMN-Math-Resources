@@ -451,3 +451,20 @@ body{max-width:960px;background-image:none;padding:clamp(12px,3vw,26px)}
  .lab-keyboard-head{font-size:12px;margin-bottom:5px}
  .lab-keyboard-head button{font-size:11px;padding:5px}
 }
+
+/* Compact notation and a caret painted inside the active field (also on iPad). */
+.structured-math-editor,.math-slot,.editing-radicand{column-gap:0}
+.math-token-shell{flex:0 0 auto}
+.math-token-input:not(.single-math-cell){min-width:0!important;max-width:none}
+.math-token-shell .math-token-input{padding-left:1px;padding-right:1px}
+.math-token-shell:has(>input[hidden]){width:0!important}
+.math-gap{width:0;min-width:0;flex-basis:0;display:inline-block;position:relative}
+.math-gap::after{content:"";position:absolute;left:-3px;top:0;width:6px;height:100%}
+.editing-power{margin-left:0;margin-top:-.5em;min-width:0;align-self:center;transform:translateY(-.65em)}
+.editing-power .math-token-input{min-width:0!important;padding:0 1px;line-height:1.15}
+.math-cell-caret{position:absolute;z-index:4;width:2px;background:#20584d;pointer-events:none;animation:math-cell-blink 1s step-end infinite}
+.math-cell-caret[hidden]{display:none!important}
+@keyframes math-cell-blink{0%,49%{opacity:1}50%,100%{opacity:0}}
+.math-token-shell:has(>input:not([readonly]))>input{caret-color:#20584d!important}
+
+.lab-math-return{position:fixed;bottom:16px;right:16px;z-index:10002;border:1px solid var(--line);border-radius:10px;padding:12px;background:var(--paper);color:var(--accent);font:600 14px system-ui}
