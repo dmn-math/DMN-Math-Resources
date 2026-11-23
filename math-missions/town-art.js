@@ -35,6 +35,9 @@
     ['costume-wonder','costume','Wonder Woman',44],['costume-flash','costume','The Flash',38],
     ['costume-captain','costume','Captain America',42],['costume-hulk','costume','Hulk',38],
     ['costume-strange','costume','Doctor Strange',48],['costume-panther','costume','Black Panther',44],
+    ['costume-mage','costume','Mage',36],['costume-knight','costume','Knight',36],
+    ['costume-paladin','costume','Paladin',48],['costume-archer','costume','Archer',32],
+    ['costume-druid','costume','Druid',38],['costume-barbarian','costume','Barbarian',34],
     ['costume-balance','costume','Captain Balance',null]
   ].map(([id,slot,name,price,detail])=>({id,slot,name,price,detail,rewardOnly:price===null}));
   const byId=Object.fromEntries(catalog.map(item=>[item.id,item]));
@@ -50,6 +53,93 @@
   const cape=colour=>'<path fill="'+colour+'" d="M37 77Q28 87 22 118L12 135Q28 129 36 139Q53 134 70 139Q78 129 96 135L86 118Q80 87 70 77Z"/>';
   const boots=colour=>'<path fill="'+colour+'" d="M33 124q9 3 19 0v9q0 10-9 10t-10-11Zm23 0q10 3 20 0v8q0 11-11 11-9 0-9-10Z"/>';
   const costumes={
+    'costume-mage':
+      heroBody('#fffdf8')+
+      '<path fill="#4c5e89" d="M36 76Q27 80 22 101L12 134Q27 140 39 135L54 91L71 135Q84 139 98 134L86 102Q83 80 70 76Z"/>'+
+      '<path fill="#dceae4" stroke="none" d="m29 91 2 4 5 1-4 3 1 5-4-3-4 2 1-4-3-4 4-1Zm-6 26 2 5 5 1-4 3 1 5-4-3-4 3 1-5-4-3 5-1Zm54-17 2 4 5 1-4 3 1 5-4-3-4 2 1-4-3-4 4-1Zm4 23 2 4 5 1-4 3 1 5-4-3-4 2 1-4-3-4 4-1Z"/>'+
+      '<path fill="#fffdf8" d="M25 56Q25 32 54 32Q83 32 83 56V65Q83 84 54 84Q25 84 25 65Z"/>'+
+      '<path fill="#566994" d="M21 45Q28 30 36 23Q53 7 67 16L75 29Q63 23 56 30L79 47Z"/>'+
+      '<path fill="#3e4c71" d="M13 48Q52 33 89 46Q100 49 96 53Q60 61 14 56Q5 55 13 48Z"/>'+
+      '<path d="M46 62v5m16-5v5m-11 7h6" fill="none"/>'+
+      '<path fill="#8eb96d" stroke="#567d46" stroke-width="1.8" d="M52 31q-10-12-14-3 4 8 14 3Zm0 0q2-13 10-11 4 9-10 11Z"/>'+
+      '<circle fill="#edc968" cx="54" cy="88" r="4"/>'+
+      '<path fill="#9b7454" d="M95 139L98 65 93 49 99 32 105 31 100 45 105 53 102 69 101 140Q98 146 95 139Z"/>'+
+      '<path fill="#79c781" stroke="#416d50" stroke-width="2" d="m101 39 4 7-4 7-4-7Z"/>'+
+      '<path d="m89 35-3-2m6-4-1-4" stroke="#85ab86" stroke-width="2"/>',
+    'costume-knight':
+      heroBody('#fffdf8')+
+      '<path fill="#c3c8c7" d="M33 79Q19 80 17 91L31 99 41 87m34-8q14 1 16 12L77 99 67 87"/>'+
+      '<path fill="#fffdf8" d="M25 56Q25 32 54 32Q83 32 83 56V67Q83 85 54 85Q25 85 25 67Z"/>'+
+      '<path fill="#adb4b3" d="M24 37Q53 30 82 37L88 81 67 85 64 64H43L41 85 20 81Z"/>'+
+      '<path fill="#fffdf8" d="M33 52Q54 48 75 52L74 64 34 64Z"/>'+
+      '<path d="M45 56v5m17-5v5" fill="none" stroke-width="3"/>'+
+      '<path d="m30 42-3 29m49-29 4 29" fill="none" stroke="#e2e8e6" stroke-width="2.8"/>'+
+      '<circle fill="#718080" cx="30" cy="45" r="1.6" stroke="none"/><circle fill="#718080" cx="76" cy="45" r="1.6" stroke="none"/>'+
+      '<path fill="#6d96a1" d="M34 96h40v22H34Z"/><path fill="#876c4b" d="M33 113h43v6H33Z"/><rect fill="#e7bd63" x="49" y="112" width="10" height="8" rx="2"/>'+
+      '<path fill="#c4ccd0" d="M14 90Q33 84 37 108Q39 132 22 135Q5 135 4 112Q2 94 14 90Z"/>'+
+      '<ellipse fill="#8d9b9b" cx="21" cy="111" rx="12" ry="18"/><ellipse fill="#c7d2cf" cx="21" cy="111" rx="4" ry="6" stroke-width="2"/>'+
+      '<path fill="#b48e59" d="m88 94 5-35 8-8 5 10-12 35Z"/><path d="m98 63-7 29" stroke="#d6b378" stroke-width="1.8"/>'+
+      '<path fill="#7a624b" d="m82 91 19 5-2 5-20-5Zm5 7 7 2-4 14-6-2Z"/>'+
+      '<path fill="#fffdf8" d="M81 99q7-6 10 0-1 8-8 7Z"/>',
+    'costume-paladin':
+      cape('#e9d699')+heroBody('#fffdf8')+
+      '<path fill="#d9e0df" d="M39 77H69L75 112 66 124H42L32 112Z"/>'+
+      '<path fill="#8c9b9e" d="M39 111H70L77 129 57 125 54 119 50 125 31 129Z"/>'+
+      '<path fill="#b9c6ca" d="M34 77Q25 73 18 90L32 99 42 86m32-9q9-4 16 13L76 99 66 86"/>'+
+      '<path fill="none" stroke="#d1ae57" stroke-width="2.4" d="m20 89 11 7 8-11m29 0 8 11 11-7"/>'+
+      '<circle fill="#edc96b" cx="54" cy="98" r="7"/><path d="M54 85v3m0 20v3m-13-13h3m20 0h3m-22-9 2 2m14 14 2 2m0-18-2 2m-14 14-2 2" fill="none" stroke="#ae8c39" stroke-width="1.8"/>'+
+      '<path fill="#fffdf8" d="M25 56Q25 32 54 32Q83 32 83 56V66Q83 84 54 84Q25 84 25 66Z"/>'+
+      '<path fill="#a6b3b5" d="M22 62V51Q26 26 54 24Q82 26 86 51V64L76 72 73 51H35L32 72Z"/>'+
+      '<path fill="#d8dfdd" d="M23 46 54 25 85 46 77 55 54 47 30 55Z"/><path d="M54 29v14m-19-4 3 8m32-8-3 8" fill="none" stroke="#7b8b8e" stroke-width="2"/>'+
+      '<path d="M45 59v5m17-5v5m-11 8h6" fill="none"/>'+
+      '<path fill="#d9dfd7" d="M4 91Q20 83 38 91L37 113Q34 128 22 139Q8 129 5 113Z"/>'+
+      '<path fill="none" stroke="#9c9e8e" stroke-width="2" d="M9 94Q21 89 33 94L32 113Q29 124 22 131Q13 124 10 113Z"/>'+
+      '<path stroke="#d3ab4d" stroke-width="4.4" d="M21 97v28m-8-19h16"/><circle fill="#f1d783" cx="21" cy="106" r="4" stroke="#bd983f" stroke-width="1.4"/>'+
+      '<path fill="#9eaaad" d="m94 85 5 1-8 48-5-1Z"/><path d="m90 117 5 1m-6 5 5 1" stroke="#615d52" stroke-width="2"/>'+
+      '<path fill="#dbe1de" d="m94 52 4 5 6-1v7l3 4-4 4 1 6-6 1-3 5-5-4-6 1-1-6-4-4 4-5v-6l6-1Z"/><circle fill="#a9b9b8" cx="94" cy="68" r="7" stroke-width="2"/>',
+    'costume-archer':
+      '<path fill="#7d6656" d="m19 68 14-2 13 39-14 5Z"/>'+
+      '<path fill="#dfc798" d="m22 72-9-24 6 2 1-7 9 25Zm9-3L27 44l5 5 5-6 1 24Z"/>'+
+      '<path fill="#7d9560" d="M36 76Q25 78 21 96L11 130Q22 138 38 130L68 135 84 130 78 98 71 77Z"/>'+
+      heroBody('#fffdf8')+
+      '<path fill="#8d9f62" d="M36 79Q27 79 23 89L15 123 25 127 37 111 71 113 78 128 86 124 77 87 69 79Z"/>'+
+      '<path fill="#a4b477" d="M35 78Q53 88 73 78L80 89Q58 102 25 90Z"/>'+
+      '<path fill="#fffdf8" d="M25 56Q25 32 54 32Q83 32 83 56V65Q83 84 54 84Q25 84 25 65Z"/>'+
+      '<path fill="#82925d" d="M24 45Q28 23 52 22Q65 23 79 46L87 50 76 56 23 54Z"/>'+
+      '<path fill="#617846" d="M22 43Q51 38 78 48L84 55Q56 51 23 55Z"/>'+
+      '<path fill="#d4b686" d="M38 41Q19 39 17 17Q37 25 38 41Z"/><path d="m23 24 14 15" fill="none" stroke="#a17d54" stroke-width="1.7"/>'+
+      '<path d="M45 62v5m17-5v5m-11 7h6" fill="none"/>'+
+      '<path fill="#a2815e" d="m34 115 40-23 3 6-40 25Z"/><rect fill="#e0bd65" x="51" y="104" width="8" height="7" rx="1" transform="rotate(-30 55 108)"/>'+
+      '<path d="M94 60Q112 92 94 131" fill="none" stroke="#785638" stroke-width="5"/><path d="m94 60-17 38 17 33" fill="none" stroke="#c2b8a4" stroke-width="1.2"/>'+
+      '<path fill="#fffdf8" d="M79 94q8-6 11 0 1 7-9 7Z"/><path d="M47 118 91 85" stroke="#836347" stroke-width="2"/><path fill="#c4c8bd" d="m92 85-3 8-4-5Z" stroke-width="1.5"/>',
+    'costume-druid':
+      heroBody('#fffdf8')+
+      '<path fill="#91a86b" d="M37 76Q24 78 21 98L10 132 23 128 28 136 40 123 54 99 69 132 77 127 84 135 94 129 81 95Q78 79 69 76Z"/>'+
+      '<path fill="#c1ce89" d="M37 82Q53 91 71 81L79 89 72 100 57 94 45 101 29 92Z"/>'+
+      '<path fill="#fffdf8" d="M25 56Q25 32 54 32Q83 32 83 56V65Q83 84 54 84Q25 84 25 65Z"/>'+
+      '<path fill="#7e9b59" d="M24 47Q30 32 44 35L49 30 58 33 68 31 76 38 84 40 80 47 68 44 64 50 55 43 49 48 42 43 34 49Z"/>'+
+      '<path d="M46 60v5m16-5v5m-11 7q3 2 6 0" fill="none"/>'+
+      '<path fill="#eee0b8" d="m32 31-1 12 6 1 1-12Z"/><path fill="#bb564a" d="M23 33Q22 20 34 20Q45 20 45 31Q36 38 23 33Z"/><circle fill="#fff3d5" cx="30" cy="27" r="2.5" stroke="none"/><circle fill="#fff3d5" cx="38" cy="29" r="2" stroke="none"/>'+
+      '<path fill="#75a365" stroke="#4d774b" stroke-width="1.8" d="M53 33q-13-3-12-13 13-1 12 13Zm0 0q0-15 11-15 3 11-11 15Z"/>'+
+      '<path fill="#b8cb7b" stroke="#5d7f4a" stroke-width="1.6" d="M29 101q8-6 12-1-2 9-12 1Zm-8 16q10-6 12 0-6 9-12 0Zm47-11q1-10 10-9 2 9-10 9Zm8 15q2-10 9-9 4 8-9 9Z"/>'+
+      '<path fill="#997855" d="M94 139 98 79 93 65 95 48Q101 40 106 49L106 58 101 63 103 77 100 140Q98 145 94 139Z"/><path d="m100 51 2 2-3 4" fill="none" stroke="#684f3c" stroke-width="2"/>'+
+      '<path fill="#e8d6a7" d="M96 37Q93 30 98 27Q104 23 107 30L107 35 104 40H99Z"/><path fill="#e2c688" d="m97 34-5-1 5-3Z" stroke-width="1.2"/><circle fill="#382a23" cx="102" cy="29" r="1" stroke="none"/>'+
+      '<path fill="#fffdf8" d="M84 93q9-6 12 1 0 8-10 7Z"/>',
+    'costume-barbarian':
+      heroBody('#fffdf8')+
+      '<path fill="#94724e" d="M34 101 74 99 78 127 64 123 54 130 44 123 30 127Z"/>'+
+      '<path fill="#6d5540" d="M33 113H75V119H33Z"/><rect fill="#c6b286" x="49" y="112" width="11" height="8" rx="2"/>'+
+      '<path fill="#fffdf8" d="M25 56Q25 32 54 32Q83 32 83 56V65Q83 84 54 84Q25 84 25 65Z"/>'+
+      '<path fill="#c8b99c" d="m25 80-8 5 3 6-6 6 7 3-2 7 10 1 2 7 9-5 7 2 8-6 8 6 7-2 9 5 2-7 10-1-2-7 7-3-6-6 3-6-8-5-13 5-17-1-14 1Z"/>'+
+      '<path fill="#665c50" d="M24 48Q25 26 54 26Q82 26 84 48L82 53H24Z"/>'+
+      '<path fill="#d6d0a6" d="M29 37Q12 36 12 15Q3 25 10 40Q16 49 27 46Zm50 0Q96 36 96 15Q105 25 98 40Q92 49 81 46Z"/>'+
+      '<path fill="#a0a29a" d="M22 46Q53 40 86 46L86 55Q53 49 22 55Z"/><path fill="#989b94" d="M49 27h10l3 16H46Z"/><circle fill="#54574f" cx="32" cy="49" r="1.6" stroke="none"/><circle fill="#54574f" cx="75" cy="49" r="1.6" stroke="none"/>'+
+      '<path d="M45 62v5m17-5v5m-11 7h6" fill="none"/>'+
+      '<path fill="#a8845c" d="M60 125 74 85 74 67 87 45Q98 39 104 48L105 64 91 88 77 100 66 130Z"/>'+
+      '<path d="m83 67 11-14m-17 38 14-20" fill="none" stroke="#795b3f" stroke-width="1.8"/><ellipse fill="#b8996e" cx="91" cy="60" rx="2.3" ry="4" stroke-width="1.4"/>'+
+      '<path fill="#eee0ba" d="m60 124 8 3-2 5-8-3Zm3-8 7 3-1 4-8-3Z" stroke-width="1.4"/>'+
+      '<path fill="#fffdf8" d="M63 104q6-7 12-1 2 7-6 10Z"/>',
+
     'costume-panda':
       heroBody('#414049')+
       '<ellipse fill="#fffaf0" cx="54" cy="106" rx="18" ry="19"/>'+
