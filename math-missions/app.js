@@ -474,6 +474,7 @@
   const editorTopics={expand:q('mm-topic-expand'),rational:q('mm-topic-rational'),subject:q('mm-topic-subject'),solve:q('mm-topic-solve')};
   let teacherTopic=null, publishing=false;
   function view(role){
+    builder.querySelector('[data-equation-lab]')?.closeMathKeyboard?.();
     page.querySelectorAll('[data-mm-view]').forEach(node=>node.hidden=node.dataset.mmView!==role);
     if(role!=='teacher')q('mm-builder-park').append(builder);
     builder.hidden=role==='teacher'?!teacherTopic:role!=='demo'&&role!=='play';

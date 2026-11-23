@@ -360,3 +360,94 @@ body{max-width:960px;background-image:none;padding:clamp(12px,3vw,26px)}
 #missions-app #mm-class-admin-students li>span{overflow-wrap:anywhere}
 
 .mm-credit{margin-top:auto;padding:18px 4px 0;text-align:right;color:var(--soft);font-size:12px}
+
+/* Equation Lab maths keyboard, shared by every mission editor. */
+.lab-math-keyboard[hidden]{display:none!important}
+.lab-math-keyboard{position:fixed;z-index:10000;bottom:0;left:0;right:0;max-height:82vh;overflow-y:auto;background:#e8ebec;border-top:1px solid #bec7c9;box-shadow:0 -10px 28px #17251d20;padding:10px max(12px,env(safe-area-inset-right)) calc(11px + env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left));font-family:system-ui,sans-serif;color:#314746}
+.lab-keyboard-head{max-width:1350px;margin:0 auto 9px;display:flex;justify-content:space-between;align-items:center;gap:10px;font-size:14px}
+.lab-keyboard-head span{display:flex;gap:7px}.lab-keyboard-head button{border:1px solid #cbd9cf;background:#fff;color:#315543;border-radius:8px;padding:8px 10px;font:600 12px system-ui,sans-serif}
+.lab-keyboard-grid{max-width:1350px;margin:auto;display:grid;grid-template-columns:minmax(0,4fr) minmax(0,3fr) minmax(0,1fr) minmax(0,2fr);gap:clamp(9px,2vw,30px);align-items:start}
+.lab-keyboard-panel{display:grid;gap:6px;min-width:0}.lab-keyboard-math{grid-template-columns:repeat(3,minmax(0,1fr));align-items:stretch}.lab-keyboard-group{display:grid;gap:6px;min-width:0}.lab-keyboard-letters{grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:repeat(2,minmax(0,1fr))}.lab-keyboard-notation{grid-template-columns:repeat(2,minmax(0,1fr))}.lab-keyboard-numbers{grid-template-columns:repeat(3,minmax(0,1fr))}.lab-keyboard-operators{grid-template-columns:1fr;gap:5px}.lab-keyboard-actions{grid-template-columns:repeat(2,minmax(0,1fr))}
+.lab-keyboard-panel button{min-width:0;min-height:55px;padding:5px 2px;border-radius:5px;border:1px solid #c7ced0;background:#fff;color:#263630;font:500 clamp(20px,2.6vw,31px) Georgia,serif;box-shadow:0 2px 0 #bec5c6;touch-action:manipulation}
+.lab-keyboard-panel button:active{background:#d6e4dc;transform:translateY(1px)}.lab-keyboard-panel button:disabled{opacity:.45;cursor:default}.lab-keyboard-numbers button,.lab-keyboard-actions button:not(:nth-last-child(-n+2)){background:#d3d6d7}
+.lab-keyboard-operators button{height:46px;min-height:46px;padding:2px;font-size:26px}.lab-keyboard-actions button{font:650 18px system-ui,sans-serif}.lab-keyboard-actions button:nth-last-child(2){background:#246dcb;border-color:#246dcb;color:#fff}.lab-keyboard-actions button:last-child{font-size:15px}
+.lab-key-frac{display:inline-flex;flex-direction:column;align-items:center;line-height:.75;font:normal 18px Cambria,serif}.lab-key-frac span:first-child{border-bottom:2px solid currentColor;min-width:1em}.lab-key-power{font:italic .85em Cambria,serif}.lab-key-power sup{font-size:.65em}.lab-key-root{display:inline-flex;align-items:flex-start;font:normal .9em Cambria,serif}.lab-key-root-sign{width:.72em;height:1.25em;display:inline-flex;align-self:flex-end;margin-right:-1px}.lab-key-root-sign svg{width:100%;height:100%}.lab-key-root-sign path{fill:none;stroke:currentColor;stroke-width:2;stroke-linejoin:round;stroke-linecap:round}.lab-key-root-inside{border-top:2px solid currentColor;font-size:.7em;min-width:1em;padding:0 .1em}.lab-key-root-degree{font-size:.48em;line-height:1;margin-right:-.1em}.lab-keyboard-panel math{font:italic 1.05em Cambria,serif}
+.lab-typing-caret[hidden]{display:none!important}.lab-typing-caret{position:fixed;z-index:10001;width:2px;background:#246dcb;pointer-events:none;animation:lab-caret-blink 1s steps(1,end) infinite}@keyframes lab-caret-blink{0%,49%{opacity:1}50%,100%{opacity:0}}
+.editing-power{display:inline-flex;align-items:flex-start;font-size:.62em;line-height:1;vertical-align:super;margin-left:-.16em;margin-top:-.42em}.editing-power .math-token-input{font-size:1em!important;min-width:1ch;padding:0 1px}.editing-power .math-token-input::placeholder{color:transparent}
+.editing-nth-root{position:relative;margin-left:.22em}.editing-root-degree{position:absolute;right:calc(100% - .42em);top:-.3em;font-size:.55em;line-height:1;z-index:1}.editing-root-degree .math-token-input{min-width:1ch!important;width:2ch!important;padding:0 1px}
+.structured-math-editor .fraction-cell:placeholder-shown{background:transparent;border:0}
+#dmn-mission-wireframe .mm-expansion-live-math{min-height:30px;margin:6px 0 0;padding:4px 8px;border-radius:6px;background:#f3f7f1;color:#214e3d;font-size:19px;line-height:1.35}
+@media(max-width:850px){.lab-keyboard-grid{gap:9px}.lab-keyboard-panel button{min-height:50px;font-size:24px}.lab-keyboard-operators button{height:42px;min-height:42px;font-size:23px}}
+@media(max-width:650px){.lab-keyboard-grid{grid-template-columns:1fr 1fr 1fr;gap:8px}.lab-keyboard-math{grid-column:1/-1}.lab-keyboard-numbers{grid-column:1/span 2}.lab-keyboard-operators{grid-column:3;grid-row:2}.lab-keyboard-actions{grid-column:1/-1;grid-template-columns:repeat(2,minmax(0,1fr))}.lab-keyboard-panel button{min-height:43px;font-size:20px}.lab-keyboard-operators{gap:3px}.lab-keyboard-operators button{height:35px;min-height:35px;font-size:20px}.lab-keyboard-actions button{min-height:39px}}
+
+/* Shared mathematical fields and controls. Variable ink is italic; numbers are upright. */
+.paste-shell{position:relative;min-width:0}
+.paste-shell .structured-math-editor{padding-top:34px;min-height:72px}
+.paste-shell>.paste-above{
+  position:absolute;z-index:2;top:5px;right:6px;padding:3px 5px!important;min-height:24px!important;
+  border:0!important;box-shadow:none!important;background:transparent!important;color:var(--green,var(--accent));
+  font:500 11px/1.2 system-ui,sans-serif!important;max-width:calc(100% - 12px);white-space:normal;cursor:pointer
+}
+.paste-shell>.paste-above:focus-visible{outline:2px solid currentColor}
+.math-token-shell{position:relative;display:inline-flex;vertical-align:middle;min-width:0;max-width:100%}
+.math-token-shell.single-math-shell{width:100%;flex:1}
+.math-token-shell:has(>input[hidden]){width:auto;flex:0 0 auto}
+.math-token-shell>input.math-token-input{position:relative;z-index:1;color:transparent!important;caret-color:transparent}
+.math-token-ink{position:absolute;inset:0;pointer-events:none;white-space:pre;overflow:hidden;text-overflow:clip;padding:3px 4px;font-family:Cambria,"Times New Roman",serif;font-style:normal;color:var(--ink);line-height:inherit;text-align:inherit}
+.math-token-ink var{font-style:italic}
+.math-token-shell>input[hidden]~.math-token-ink{display:none}
+.structured-math-editor .single-math-shell>.math-token-ink{padding:3px 4px}
+.structured-math-editor .fraction-cell:placeholder-shown{background:transparent;border:0}
+.math-token-shell:focus-within{outline:none}
+.editing-power{display:inline-flex;align-items:flex-start;font-size:.65em;line-height:1.1;vertical-align:super;margin-top:-.42em;margin-left:-.1em;min-width:1ch}
+.editing-power .math-token-input{font-size:1em!important;min-width:2ch;padding:2px 3px}
+.editing-power .math-token-ink{padding:2px 3px}
+.editing-nth-root{position:relative;margin-left:.45em}
+.editing-root-degree{position:absolute;right:calc(100% - .42em);top:-.3em;font-size:.58em;line-height:1.15;z-index:1}
+.editing-root-degree .math-token-input{min-width:2ch!important;padding:2px 3px}
+.editing-root-degree .math-token-ink{padding:2px 3px}
+.root-sign{min-height:1.2em}
+.root-sign svg{overflow:visible}
+.editing-radical,.radical{grid-template-columns:.72em auto}
+.editing-radicand::before,.radicand::before{height:1.5px}
+.structured-math-editor input:disabled{opacity:.55}
+
+/* Keep the popup in Algebra Town's palette and preserve a usable iPad workspace. */
+.lab-math-keyboard{background:var(--page);color:var(--ink);border-color:var(--line);padding-top:8px}
+.lab-keyboard-panel button,.lab-keyboard-head button{background:var(--paper);color:var(--ink);border-color:var(--line);box-shadow:0 2px 0 color-mix(in srgb,var(--ink) 18%,transparent)}
+.lab-keyboard-panel button:active{background:var(--panel)}
+.lab-keyboard-numbers button,.lab-keyboard-actions button:not(:nth-last-child(-n+2)){background:var(--panel)}
+.lab-keyboard-actions button:nth-last-child(2){background:var(--accent);border-color:var(--accent);color:var(--on)}
+.lab-typing-caret{background:var(--accent)}
+#dmn-mission-wireframe .structured-math-editor{display:flex;flex-wrap:wrap;align-items:center;gap:2px;border:1px solid var(--line);border-radius:8px;min-height:76px;padding:34px 8px 7px;position:relative;background:var(--wash);font:22px/1.4 Cambria,"Times New Roman",serif}
+#dmn-mission-wireframe .structured-math-editor .math-token-input{font:inherit;width:100%;min-width:2ch;max-width:none;border:0;border-radius:3px;background:transparent;padding:3px 4px;box-shadow:none}
+#dmn-mission-wireframe .structured-math-editor .math-gap{min-width:.28em;min-height:1.3em}
+#dmn-mission-wireframe .structured-math-editor [hidden]{display:none!important}
+#dmn-mission-wireframe .editing-fraction{display:inline-grid;grid-template-columns:max-content;vertical-align:middle;text-align:center}
+#dmn-mission-wireframe .editing-fraction>.math-slot{display:inline-flex;justify-content:center;align-items:center;min-width:2ch}
+#dmn-mission-wireframe .numerator-slot{border-bottom:1px solid currentColor}
+#dmn-mission-wireframe .editing-radical{display:inline-grid;grid-template-columns:.72em auto;vertical-align:middle;line-height:1.25}
+#dmn-mission-wireframe .root-sign{position:relative;min-height:1.2em}
+#dmn-mission-wireframe .root-sign svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+#dmn-mission-wireframe .editing-radicand{position:relative;display:inline-flex;align-items:center;padding:4px 3px 0;min-width:2ch}
+#dmn-mission-wireframe .editing-radicand::before{content:"";position:absolute;inset:0 0 auto;height:1.5px;transform:translateY(-50%);background:currentColor}
+#dmn-mission-wireframe .paste-shell>.paste-above{color:var(--accent)}
+#dmn-mission-wireframe #mm-expansion-answer[hidden],#dmn-mission-wireframe input[type=hidden]{display:none!important}
+@media(min-width:651px){
+ .lab-keyboard-panel button{min-height:43px;font-size:25px}
+ .lab-keyboard-operators button{min-height:35px;height:35px;font-size:24px}
+ .lab-keyboard-head{margin-bottom:5px}
+}
+@media(max-width:650px){
+ .lab-keyboard-grid{grid-template-columns:minmax(0,4fr) minmax(0,3fr) minmax(0,1fr) minmax(0,2fr);gap:5px}
+ .lab-keyboard-math,.lab-keyboard-numbers,.lab-keyboard-operators,.lab-keyboard-actions{grid-column:auto;grid-row:auto}
+ .lab-keyboard-math{grid-template-columns:repeat(3,minmax(0,1fr));gap:3px}
+ .lab-keyboard-actions{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .lab-keyboard-group,.lab-keyboard-panel{gap:3px}
+ .lab-keyboard-panel button{min-height:36px;font-size:19px;padding:2px 0}
+ .lab-keyboard-operators button{min-height:29px;height:29px;font-size:19px}
+ .lab-keyboard-actions button{font-size:12px;min-height:36px}
+ .lab-keyboard-actions button:last-child{font-size:12px}
+ .lab-keyboard-head{font-size:12px;margin-bottom:5px}
+ .lab-keyboard-head button{font-size:11px;padding:5px}
+}
