@@ -399,8 +399,10 @@ function check(source,q){
  return {final:!issue,issue,value:signature(value)};
 }
 
-function asciiMath(source){
- const show=n=>n.k==='n'?'<mn>'+n.v+'</mn>':n.k==='v'?'<mi>'+n.v+'</mi>':n.k==='group'?'<mrow><mo fence="true" stretchy="true" symmetric="true">(</mo><mrow>'+show(n.v)+'</mrow><mo fence="true" stretchy="true" symmetric="true">)</mo></mrow>':n.k==='sign'?'<mrow><mo>'+n.sign+'</mo>'+show(n.v)+'</mrow>':n.k==='root'?'<mroot>'+show(n.v)+show(n.n)+'</mroot>':n.k==='^'?'<msup>'+show(n.a)+show(n.b)+'</msup>':n.k==='/'?'<mfrac>'+show(n.a)+show(n.b)+'</mfrac>':'<mrow>'+show(n.a)+'<mo>'+({'*':'×','-':'−'}[n.k]||n.k)+'</mo>'+show(n.b)+'</mrow>';
+function asciiMath(source,compactProducts=false){
+ const ungroup=n=>n.k==='group'?ungroup(n.v):n;
+ const adjacent=n=>{n=ungroup(n);return n.k==='v'||n.k==='^'&&ungroup(n.a).k==='v';};
+ const show=n=>n.k==='n'?'<mn>'+n.v+'</mn>':n.k==='v'?'<mi>'+n.v+'</mi>':n.k==='group'?'<mrow><mo fence="true" stretchy="true" symmetric="true">(</mo><mrow>'+show(n.v)+'</mrow><mo fence="true" stretchy="true" symmetric="true">)</mo></mrow>':n.k==='sign'?'<mrow><mo>'+n.sign+'</mo>'+show(n.v)+'</mrow>':n.k==='root'?'<mroot>'+show(n.v)+show(n.n)+'</mroot>':n.k==='^'?'<msup>'+show(n.a)+show(compactProducts?ungroup(n.b):n.b)+'</msup>':n.k==='/'?'<mfrac>'+show(compactProducts?ungroup(n.a):n.a)+show(compactProducts?ungroup(n.b):n.b)+'</mfrac>':'<mrow>'+show(n.a)+(n.k==='*'&&compactProducts&&adjacent(n.b)?'':'<mo>'+({'*':'×','-':'−'}[n.k]||n.k)+'</mo>')+show(n.b)+'</mrow>';
  return '<math xmlns="http://www.w3.org/1998/Math/MathML">'+show(readShape(source))+'</math>';
 }
 

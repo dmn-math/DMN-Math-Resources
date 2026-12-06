@@ -7,7 +7,7 @@
 <link rel="apple-touch-icon" href="art/algebra-town-icon.png?v=hut-1" sizes="180x180">
 <link rel="stylesheet" href="app.css?v=indices-1">
 <script src="subject-catalog.js?v=2"></script>
-<script src="indices-core.js?v=3"></script><script src="indices-catalog.js?v=1"></script><script src="indices-ui.js?v=2"></script>
+<script src="indices-core.js?v=4"></script><script src="indices-catalog.js?v=1"></script><script src="indices-ui.js?v=3"></script>
 </head><body><div id="missions-app">
   <header class="mm-header">
     <div class="mm-brand">
@@ -2098,6 +2098,7 @@ function simpRender(){
   $('simp-question').innerHTML=math(simpOriginal);
   $('simp-next').textContent='Next question →';
   $('simp-next').setAttribute('aria-label','Next question');
+  $('simp-next').hidden=simpPosition>=simpTotal;
   $('simp-next').disabled=simpBusy||simpPosition>=simpTotal;
   $('simp-restart').disabled=simpBusy;
   let rows=simpLines.map((line,i)=>{let right=line.kind==='multiply'?simpFactorMarkup(line.factors,false):'<span class="working-math">'+simpWorkingMath(line.text)+'</span>';return simpWorkline(i+1,line.kind==='multiply'&&simpPath==='yes'?simpLines[0].text:simpOriginal,right,'<button class="free-edit" data-simp-edit="'+i+'" aria-label="Edit fraction step '+(i+1)+'">Edit</button>','<span class="checked-label">✓ Checked</span>')}).join('');
@@ -2208,6 +2209,7 @@ function subjectRender(){let done=subjectDone;
   else if(subjectMode==='auto')rows+='<div class="subject-auto-workspace"><h3>Step '+(subjectRows.length+1)+' · Balance or rewrite the formula</h3>'+subjectAutoControls()+'</div>';
   else rows+='<div class="free-row draft-row"><span class="free-step">Step '+(subjectRows.length+1)+'</span><div class="free-editor"><div class="paste-shell"><button type="button" class="paste-above" id="subject-paste" aria-label="Paste above formula">Paste above expression</button><div id="subject-input" class="structured-math-editor" role="group" aria-label="Working space for Step '+(subjectRows.length+1)+'"></div></div><div id="subject-preview" class="free-preview"></div><p id="subject-error" class="free-row-error'+(subjectError?'':' hidden')+'" role="alert">'+esc(subjectError)+'</p></div><button id="subject-check" class="free-check">Check</button></div>';
   $('subject-rows').innerHTML=rows;lab.querySelectorAll('[data-subject-edit]').forEach(b=>b.onclick=()=>subjectEdit(+b.dataset.subjectEdit));
+  $('subject-next').hidden=subjectPosition>=subjectTotal;
   $('subject-next').disabled=subjectBusy||subjectPosition>=subjectTotal;
   $('subject-restart').disabled=subjectBusy;
   $('subject-tools').classList.toggle('hidden',!!done||subjectMode==='auto');$('subject-tip').classList.toggle('hidden',subjectMode==='auto');$('subject-hint').classList.add('hidden');if(!done&&subjectMode==='manual'){initialiseMathEditor(subjectDraft,'subject-input');subjectPreview();$('subject-paste').onclick=()=>pasteMathSource(subjectRows.at(-1)||subjectQuestion,'subject-input');$('subject-check').onclick=subjectCheck}if(!done&&subjectMode==='auto'){
@@ -2356,7 +2358,8 @@ mount.openMissionEquation=(equation, position, total, showHint, next, onSolved, 
   $('solved-count').textContent='Question '+position+' of '+total;
   $('hint-btn').hidden=!showHint;
   $('next').textContent='Next question →';
-  $('next').disabled=position===total;
+  $('next').hidden=position>=total;
+  $('next').disabled=position>=total;
   $('next').onclick=next;
 };
 mount.setMissionBusy=(busy,last)=>{
@@ -2749,6 +2752,32 @@ mount.setMissionBusy=(busy,last)=>{
     message('');return true;
   }
   const expansionWork=new Map(), previousButton=pick('prev');
+  const skippedQuestions=new Set(),previewSolved=new Set();
+  let navigateToQuestion=null;
+  const skippedNavigation=document.createElement('nav');
+  skippedNavigation.dataset.skippedQuestions='';
+  skippedNavigation.setAttribute('aria-label','Skipped questions');
+  skippedNavigation.style.cssText='display:none;flex-wrap:wrap;gap:6px;max-width:min(22rem,70vw);padding-top:8px;white-space:normal';
+  const questionSolved=i=>playing?playing.solved.includes(i)||previewSolved.has(i):previewSolved.has(i);
+  function renderSkippedNavigation(){
+    const skipped=[...skippedQuestions].filter(i=>i!==index&&!questionSolved(i)).sort((a,b)=>a-b);
+    skippedNavigation.replaceChildren();
+    skippedNavigation.hidden=!skipped.length;
+    skippedNavigation.style.display=skipped.length?'flex':'none';
+    if(!skipped.length)return;
+    const label=document.createElement('span');label.textContent='Skipped questions:';
+    label.style.cssText='flex-basis:100%;font:600 12px system-ui;color:inherit';
+    skippedNavigation.append(label);
+    for(const i of skipped){
+      const button=document.createElement('button');button.type='button';button.textContent='Q'+(i+1);
+      button.setAttribute('aria-label','Go to skipped question '+(i+1));
+      button.style.cssText='width:auto;min-width:38px;min-height:36px;padding:6px 9px;background:#fff;color:#263b37;border:1px solid #cbdad0;border-radius:7px;font:600 12px system-ui';
+      button.disabled=saving;button.onclick=()=>navigateToQuestion?.(i);
+      skippedNavigation.append(button);
+    }
+  }
+  function noteQuestionSolved(i){previewSolved.add(i);skippedQuestions.delete(i);renderSkippedNavigation();}
+  function resetQuestionNavigation(){skippedQuestions.clear();previewSolved.clear();navigateToQuestion=null;renderSkippedNavigation();}
   function preview(){
     lab.closeMathKeyboard();indices.deactivate();indicesMount.hidden=true;
     const questions=playing?.questions||rows;
@@ -2761,9 +2790,10 @@ mount.setMissionBusy=(busy,last)=>{
     const hints=playing?.hints??pick('hints').checked;
     const kind=isIndices(question.type)?'indices':subject?'subject':rational?'rational':expand?'expand':'solve';
     const focusQuestion=()=>kind==='indices'?indices.focusQuestion():kind==='expand'?pick('expansion-heading').focus():lab.focusMissionQuestion(kind);
-    const stepQuestion=step=>{
-      if(saving||index+step<0||index+step>=questions.length)return;
-      index+=step;preview();
+    const goToQuestion=target=>{
+      if(saving||target===index||target<0||target>=questions.length)return;
+      if(!questionSolved(index))skippedQuestions.add(index);
+      index=target;preview();
       // Navigate to the start of the new question, including when the pager is below the working.
       const type=questions[index].type, newKind=isIndices(type)?'indices':isSubject(type)?'subject':isRational(type)?'rational':expansionExamples[type]?'expand':'solve';
       if(kind===newKind)focusQuestion();
@@ -2771,33 +2801,35 @@ mount.setMissionBusy=(busy,last)=>{
       else if(newKind==='expand')pick('expansion-heading').focus();
       else lab.focusMissionQuestion(newKind);
     };
-    const next=()=>stepQuestion(1);
-    previousButton.onclick=()=>stepQuestion(-1);
+    navigateToQuestion=goToQuestion;
+    const next=()=>goToQuestion(index+1);
+    previousButton.onclick=()=>goToQuestion(index-1);
     if(kind==='indices')indices.placePrevious(previousButton);
     else if(kind==='expand'){
       const pager=pick('expansion-pager');
       if(previousButton.parentElement!==pager)pager.append(previousButton);
     }else lab.placeMissionPrevious(kind,previousButton);
     previousButton.hidden=false;
+    previousButton.after(skippedNavigation);renderSkippedNavigation();
     const workingMode=playing?(playing.mode||'unguided'):pick('working-mode').value;
     lab.hidden=kind==='indices'||expand&&!rational;
     pick('expansion-practice').hidden=!expand||rational;
     if(kind==='indices'){
       pick('expansion-practice').hidden=true;indicesMount.hidden=false;
-      indices.open(indicesQuestion(question),i+1,questions.length,hints,next,playing?answer=>submitAnswer(i,answer,token,questions.length,'indices'):null,'indices:'+ (playing?.progressOwner||'preview')+':'+(playing?.id||storageKey)+':'+i+':'+question.eq,Boolean(playing?.solved.includes(i)));return;
+      indices.open(indicesQuestion(question),i+1,questions.length,hints,next,answer=>playing?submitAnswer(i,answer,token,questions.length,'indices'):noteQuestionSolved(i),'indices:'+ (playing?.progressOwner||'preview')+':'+(playing?.id||storageKey)+':'+i+':'+question.eq,Boolean(playing?.solved.includes(i)));return;
     }
     if(subject){
-      lab.openSubjectMission(question,i+1,questions.length,hints,next,playing?answer=>submitAnswer(i,answer,token,questions.length,'subject'):null,workingMode);
+      lab.openSubjectMission(question,i+1,questions.length,hints,next,answer=>playing?submitAnswer(i,answer,token,questions.length,'subject'):noteQuestionSolved(i),workingMode);
       return;
     }
     if(rational){
       lab.openFractionMission(question.eq,i+1,questions.length,hints,next,
-        playing?answer=>submitAnswer(i,answer,token,questions.length,'rational'):null);
+        answer=>playing?submitAnswer(i,answer,token,questions.length,'rational'):noteQuestionSolved(i));
       return;
     }
     if(!expand){
       lab.openMissionEquation(question.eq,i+1,questions.length,hints,next,
-        playing ? answer=>submitAnswer(i,answer,token,questions.length) : null,workingMode);
+        answer=>playing?submitAnswer(i,answer,token,questions.length):noteQuestionSolved(i),workingMode);
       return;
     }
     pick('expansion-count').textContent='Question '+(i+1)+' of '+questions.length;
@@ -2914,6 +2946,7 @@ mount.setMissionBusy=(busy,last)=>{
       work.steps=[];work.done=false;clearEditor();renderSteps();statusText('');
     };
     nextButton.disabled=i===questions.length-1;
+    nextButton.hidden=i===questions.length-1;
     nextButton.onclick=next;
     pick('expansion-cancel').onclick=()=>{clearEditor();renderSteps();statusText(work.done?finalText():'');work.done?pick('expansion-restart').focus():lab.focusExpansionEditor();};
     form.onsubmit=async e=>{
@@ -2933,8 +2966,7 @@ mount.setMissionBusy=(busy,last)=>{
           lab.closeMathKeyboard();
           statusText(finalText(),'correct');
           if(playing)await submitAnswer(i,line.answer,token,questions.length,true);
-          else if(!nextButton.disabled)nextButton.focus();
-          else feedback.focus();
+          else{noteQuestionSolved(i);if(!nextButton.disabled)nextButton.focus();else feedback.focus();}
         }else{
           const stillBracketed=line.compact.replace(/\([+-]?\d+\/[+-]?\d+\)/g,'').includes('(');
           statusText('Correct step. '+(stillBracketed?'Keep expanding the brackets.':line.compact.includes('/')?'Simplify the fractions and collect like terms to finish.':'Collect the like terms to finish.'),'correct');
@@ -2956,11 +2988,13 @@ mount.setMissionBusy=(busy,last)=>{
     else if(expand){pick('expansion-answer').disabled=true;pick('expansion-next').disabled=true;pick('expansion-restart').disabled=true;}
     else lab.setMissionBusy(true,i===total-1);
     previousButton.disabled=true;
+    renderSkippedNavigation();
     pick('back').disabled=true;
     pick('play-status').textContent='Saving your answer…';
     try {
       const result=await saveAnswer(i,answer);
       if(token===playToken){
+        noteQuestionSolved(i);
         pick('play-status').textContent=result.message;
         if(result.completion){
           finished=result.completion;finishButton.hidden=false;
@@ -2982,6 +3016,7 @@ mount.setMissionBusy=(busy,last)=>{
     }finally{
       if(token===playToken){
         saving=false;
+        renderSkippedNavigation();
         previousButton.disabled=i===0;
         pick('back').disabled=false;
         if(expand==='indices'){indices.setBusy(false,i===total-1);}
@@ -3007,7 +3042,7 @@ mount.setMissionBusy=(busy,last)=>{
   };
   pick('generate').onclick=generate;
   [...types,pick('count')].forEach(el=>el.addEventListener('change',()=>message(lastMix===mix()?'':'Generate questions to apply changes.')));
-  pick('preview').onclick=()=>{if(ready(true)){expansionWork.clear();lab.resetFractionMission();lab.resetSubjectMission();index=0;show('preview');preview();pick('back').focus();}};
+  pick('preview').onclick=()=>{if(ready(true)){resetQuestionNavigation();expansionWork.clear();lab.resetFractionMission();lab.resetSubjectMission();index=0;show('preview');preview();pick('back').focus();}};
   pick('back').onclick=()=>playing?leave():show('setup');
   pick('edit').onclick=()=>show('setup');
   function draftSettings(){
@@ -3105,6 +3140,7 @@ mount.setMissionBusy=(busy,last)=>{
     },
     publishError(message){pick('publish-message').textContent=message;},
     play(m,onSolve,onBack){
+      resetQuestionNavigation();
       expansionWork.clear();lab.resetFractionMission();lab.resetSubjectMission();playing=m;saveAnswer=onSolve;leave=onBack;finished=null;finishButton.hidden=true;finishButton.textContent=m.daily?'Complete daily quest':'Complete mission';
       index=m.questions.findIndex((_,i)=>!m.solved.includes(i));
       if(index<0)index=0;
@@ -3114,6 +3150,7 @@ mount.setMissionBusy=(busy,last)=>{
       show('preview');preview();
     },
     exit(){
+      resetQuestionNavigation();
       lab.closeMathKeyboard();indices.deactivate();indicesMount.hidden=true;++playToken;playing=null;finished=null;finishButton.hidden=true;saving=false;pick('back').disabled=false;
       if(victory.open)victory.close();
       root.querySelector('header').hidden=false;
