@@ -15,8 +15,84 @@ function parse(input){if(String(input).length>450)throw Error("Use a shorter exp
 function eq(a,b){if(a.c.n!==b.c.n||a.c.d!==b.c.d)return false;return [...new Set([...Object.keys(a.e),...Object.keys(b.e)])].every(v=>{const x=a.e[v]||rat(0),y=b.e[v]||rat(0);return x.n===y.n&&x.d===y.d})}
 const expTex=e=>e.d===1n?String(e.n):String.raw`\frac{${e.n}}{${e.d}}`;
 function answerTex(m){let top=[],bottom=[];if(m.c.n!==1n||!Object.values(m.e).some(e=>e.n>0n))top.push(String(m.c.n));if(m.c.d!==1n)bottom.push(String(m.c.d));for(const [v,e] of Object.entries(m.e).sort(([a],[b])=>a.localeCompare(b))){if(e.n===0n)continue;const n=e.n<0n?neg(e):e;const term=v+(n.n===n.d?'':`^{${expTex(n)}}`);(e.n<0n?bottom:top).push(term)}const numerator=top.join('')||'1';return bottom.length?String.raw`\frac{${numerator}}{${bottom.join('')}}`:numerator}
-function texMath(tex){let i=0;const wrap=x=>`<mrow>${x}</mrow>`,group=()=>{if(tex[i]==='{'){i++;const x=seq('}');i++;return wrap(x)}const x=atom();return x};function atom(){if(tex[i]==='\\'){i++;const match=/^[a-z]+/.exec(tex.slice(i));if(!match)return '<mo>\\</mo>';const cmd=match[0];i+=cmd.length;if(cmd==='frac')return `<mfrac>${group()}${group()}</mfrac>`;if(cmd==='sqrt'){let degree=null;if(tex[i]==='['){i++;degree=seq(']');i++}const inside=group();return degree?`<mroot>${inside}${wrap(degree)}</mroot>`:`<msqrt>${inside}</msqrt>`}if(cmd==='times')return '<mo>×</mo>';if(cmd==='div')return '<mo>÷</mo>';if(cmd==='left'||cmd==='right')return atom();return `<mi>${cmd}</mi>`}const v=tex[i++];if(!v)return '';if(/\d/.test(v)){let digits=v;while(i<tex.length&&/\d/.test(tex[i]))digits+=tex[i++];return `<mn>${digits}</mn>`}if(/[a-z]/i.test(v))return `<mi>${v}</mi>`;return `<mo>${v==='-'?'−':v}</mo>`}
- function seq(stop){let parts=[];while(i<tex.length&&tex[i]!==stop){if(/\s/.test(tex[i])){i++;continue}if(tex[i]==='^'){i++;const previous=parts.pop()||'<mi>?</mi>';parts.push(`<msup>${previous}${group()}</msup>`);continue}if(tex[i]==='{'){parts.push(group());continue}parts.push(atom())}return parts.join('')};return `<math xmlns="http://www.w3.org/1998/Math/MathML" display="inline" aria-label="${tex.replaceAll('&','&amp;').replaceAll('"','&quot;')}">${wrap(seq())}</math>`}
+function texMath(tex) {
+  let cursor = 0;
+  const row = content => '<mrow>' + content + '</mrow>';
+  const fence = symbol => '<mo fence="true" stretchy="true" symmetric="true">' + symbol + '</mo>';
+
+  function group() {
+    if (tex[cursor] !== '{') return atom();
+    cursor++;
+    const content = sequence('}');
+    cursor++;
+    return row(content);
+  }
+
+  function fenced(open) {
+    const close = open === '(' ? ')' : ']';
+    const content = sequence(close);
+    if (tex.startsWith('\\right', cursor)) cursor += 6;
+    if (tex[cursor] === close) cursor++;
+    return row(fence(open) + row(content) + fence(close));
+  }
+
+  function atom() {
+    const symbol = tex[cursor++];
+    if (symbol === '(' || symbol === '[') return fenced(symbol);
+    if (symbol === '\\') {
+      const command = /^[a-z]+/.exec(tex.slice(cursor))?.[0];
+      if (!command) return '<mo>\\</mo>';
+      cursor += command.length;
+      if (command === 'frac') return '<mfrac>' + group() + group() + '</mfrac>';
+      if (command === 'sqrt') {
+        let degree = null;
+        if (tex[cursor] === '[') {
+          cursor++;
+          degree = sequence(']');
+          cursor++;
+        }
+        const inside = group();
+        return degree
+          ? '<mroot>' + inside + row(degree) + '</mroot>'
+          : '<msqrt>' + inside + '</msqrt>';
+      }
+      if (command === 'times') return '<mo>×</mo>';
+      if (command === 'div') return '<mo>÷</mo>';
+      if (command === 'left' || command === 'right') return atom();
+      return '<mi>' + command + '</mi>';
+    }
+    if (!symbol) return '';
+    if (/\d/.test(symbol)) {
+      let digits = symbol;
+      while (/\d/.test(tex[cursor] || '') && cursor < tex.length) digits += tex[cursor++];
+      return '<mn>' + digits + '</mn>';
+    }
+    if (/[a-z]/i.test(symbol)) return '<mi>' + symbol + '</mi>';
+    return '<mo>' + (symbol === '-' ? '−' : symbol) + '</mo>';
+  }
+
+  function sequence(stop) {
+    const parts = [];
+    while (cursor < tex.length && tex[cursor] !== stop && !tex.startsWith('\\right', cursor)) {
+      if (/\s/.test(tex[cursor])) {
+        cursor++;
+      } else if (tex[cursor] === '^') {
+        cursor++;
+        const base = parts.pop() || '<mi>?</mi>';
+        parts.push('<msup>' + base + group() + '</msup>');
+      } else if (tex[cursor] === '{') {
+        parts.push(group());
+      } else {
+        parts.push(atom());
+      }
+    }
+    return parts.join('');
+  }
+
+  const label = tex.replaceAll('&', '&amp;').replaceAll('"', '&quot;').replaceAll('<', '&lt;');
+  return '<math xmlns="http://www.w3.org/1998/Math/MathML" display="inline" aria-label="' + label + '">' +
+    row(sequence()) + '</math>';
+}
 function question(tex,ascii,hint,rootOnly=false,vars=null){tex=tex.replace(/\^\{1\}(?!\d)/g,'');ascii=ascii.replace(/\^1(?!\d)/g,'');const expected=parse(ascii);return {tex,ascii,hint,expected,rootOnly,vars:vars||[...new Set((ascii.match(/[a-z]/g)||[]).filter(c=>c!=='s'&&c!=='q'))]}}
 const mixedRules={
  multiply:String.raw`\frac{A}{B}\times\frac{C}{D}=\frac{AC}{BD}`,
@@ -25,60 +101,194 @@ const mixedRules={
  negative:String.raw`\left(\frac{A}{B}\right)^{-\frac{m}{n}}=\left(\frac{B}{A}\right)^{\frac{m}{n}}`,
  zero:String.raw`A^0=1`
 };
-function mixedQuestion(tex,ascii,hint,type,note){return {...question(tex,ascii,hint),rule:mixedRules[type],note}}
-function generateMixed(index){
- const make=(tex,ascii,hint,type,note)=>mixedQuestion(tex,ascii,hint,type,note);
- const preset=[
-  [String.raw`\frac{6a^3b}{5}\times\frac{10a^2}{3b}`,'(6*a^3*b/5)*(10*a^2/(3*b))','Multiply the numerators and denominators, then cancel b and simplify the coefficient.','multiply','Multiply two algebraic fractions, then combine like bases.'],
-  [String.raw`\frac{6a^3b}{5}\div\frac{3a^2}{10b}`,'(6*a^3*b/5)/(3*a^2/(10*b))','Multiply by the reciprocal of the second fraction.','divide','Divide two algebraic fractions, then combine like bases.'],
-  [String.raw`\frac{4x^2y}{3}\div\frac{2y^3}{x}`,'(4*x^2*y/3)/(2*y^3/x)','Multiply by the reciprocal, then combine the powers of x and y.','divide','Divide two algebraic fractions, then combine like bases.'],
-  [String.raw`\frac{18x^3y^3}{5z^3}\div\frac{3x^5z}{10y^2}`,'(18*x^3*y^3/(5*z^3))/(3*x^5*z/(10*y^2))','Multiply by the reciprocal and simplify each letter separately.','divide','Divide two algebraic fractions, then combine like bases.'],
-  [String.raw`\left(\frac{27a^6}{8b^9}\right)^{\frac{2}{3}}`,'(27*a^6/(8*b^9))^(2/3)','Take the cube root of the numerator and denominator, then square.','rational','Apply a rational index to a quotient.'],
-  [String.raw`\left(\frac{16x^8}{y^4}\right)^{-\frac{1}{2}}`,'(16*x^8/y^4)^(-1/2)','Invert the quotient, then take the square root.','negative','Use a negative rational index on a quotient.'],
-  [String.raw`\left(\frac{54a^6}{2b^9}\right)^{\frac{2}{3}}`,'(54*a^6/(2*b^9))^(2/3)','Cancel the common integer factor before taking the cube root.','rational','Simplify the quotient before applying its rational index.'],
-  [String.raw`\left(\frac{8x^6}{27y^9}\right)^{\frac{2}{3}}\times\frac{3y^2}{x}`,'(8*x^6/(27*y^9))^(2/3)*(3*y^2/x)','Simplify the rational power first, then multiply and collect like bases.','rational','Combine a rational index with multiplication.'],
-  [String.raw`a^0`,'a^0','A non-zero base to the power of zero is 1.','zero','Apply the zero-index law to one letter.'],
-  [String.raw`(2a)^0`,'(2*a)^0','The whole bracket is a non-zero base.','zero','Apply the zero-index law to a product.'],
-  [String.raw`\left(\frac{2ab}{c}\right)^0`,'(2*a*b/c)^0','The whole quotient is a non-zero base.','zero','Apply the zero-index law to a quotient.'],
-  [String.raw`\left(\frac{2ab}{c}\right)^0\times\frac{6a^3c}{3a^2b}`,'(2*a*b/c)^0*(6*a^3*c/(3*a^2*b))','Replace the zero-index factor with 1, then simplify the remaining fraction.','zero','Combine a zero index with algebraic fractions.']
- ];
- if(index<preset.length)return make(...preset[index]);
- const [u,w,z]=index%2?['x','y','z']:['a','b','c'];
- const p=randint(2,5),q=randint(2,5),r=randint(1,3),s=randint(1,3),k=randint(2,5),j=randint(2,5),factor=randint(2,6);
- const type=(index-preset.length)%8;
- if(type===0){const A=2*k,B=3*j,C=3*j,D=k;return make(String.raw`\frac{${A}${u}^{${p}}${w}^{${q}}}{${B}${z}^{${r}}}\times\frac{${C}${u}^{${s}}${z}^{${r+1}}}{${D}${w}^{${s}}}`,`(${A}*${u}^${p}*${w}^${q}/(${B}*${z}^${r}))*(${C}*${u}^${s}*${z}^${r+1}/(${D}*${w}^${s}))`,'Multiply the numerators and denominators, then cancel integer factors and collect powers.','multiply','Multiply two algebraic fractions, then combine like bases.')}
- if(type===1){const A=2*k,B=3*j,C=k,D=3*j;return make(String.raw`\frac{${A}${u}^{${p}}${w}^{${q}}}{${B}${z}^{${r}}}\div\frac{${C}${u}^{${s}}${z}^{${r+1}}}{${D}${w}^{${s}}}`,`(${A}*${u}^${p}*${w}^${q}/(${B}*${z}^${r}))/(${C}*${u}^${s}*${z}^${r+1}/(${D}*${w}^${s}))`,'Multiply by the reciprocal of the second fraction.','divide','Divide two algebraic fractions, then combine like bases.')}
- const degree=index%2?3:2,exponent=degree===3?2:1;
- const powerTex=String.raw`\frac{${exponent}}{${degree}}`,powerAscii=`(${exponent}/${degree})`;
- const top=k**degree,bottom=j**degree;
- const fractionTex=String.raw`\frac{${top}${u}^{${degree*p}}}{${bottom}${w}^{${degree*q}}}`;
- const fractionAscii=`${top}*${u}^${degree*p}/(${bottom}*${w}^${degree*q})`;
- if(type===2)return make(String.raw`\left(${fractionTex}\right)^{${powerTex}}`,`(${fractionAscii})^${powerAscii}`,'Take the indicated root of both parts, then raise them to the numerator of the index.','rational','Apply a rational index to a quotient.');
- if(type===3)return make(String.raw`\left(${fractionTex}\right)^{-${powerTex}}`,`(${fractionAscii})^(-${exponent}/${degree})`,'Invert the quotient first, then apply the positive rational index.','negative','Use a negative rational index on a quotient.');
- if(type===4)return make(String.raw`\left(\frac{${factor*top}${u}^{${degree*p}}}{${factor*bottom}${w}^{${degree*q}}}\right)^{${powerTex}}`,`(${factor*top}*${u}^${degree*p}/(${factor*bottom}*${w}^${degree*q}))^${powerAscii}`,'Cancel the common integer factor before applying the rational index.','rational','Simplify the quotient before applying its rational index.');
- if(type===5)return make(String.raw`\left(${fractionTex}\right)^{${powerTex}}\times\frac{${j}${w}^{${s}}}{${k}${u}^{${r}}`,`(${fractionAscii})^${powerAscii}*(${j}*${w}^${s}/(${k}*${u}^${r}))`,'Apply the rational index first, then multiply and combine powers.','rational','Combine a rational index with multiplication.');
- if(type===6){const form=Math.floor((index-preset.length)/8)%3;
-  if(form===0)return make(String.raw`${u}^0`,`${u}^0`,'Any non-zero letter to the power of zero is 1.','zero','Apply the zero-index law to one letter.');
-  if(form===1)return make(String.raw`(${k}${u})^0`,`(${k}*${u})^0`,'Apply the power of zero to the entire bracket.','zero','Apply the zero-index law to a product.');
-  return make(String.raw`\left(\frac{${k}${u}${w}}{${z}}\right)^0`,`(${k}*${u}*${w}/${z})^0`,'Apply the power of zero to the entire quotient.','zero','Apply the zero-index law to a quotient.');
- }
- return make(String.raw`\left(\frac{${k}${u}${w}}{${z}}\right)^0\times\frac{${j}${u}^{${p}}${z}}{${k}${u}^{${r}}${w}}`,`(${k}*${u}*${w}/${z})^0*(${j}*${u}^${p}*${z}/(${k}*${u}^${r}*${w}))`,'Replace the zero-index factor with 1, then simplify the remaining fraction.','zero','Combine a zero index with algebraic fractions.');
+// Generate from a seed so the server can reproduce each question independently.
+function generateFromSeed(level, index, seed) {
+  if (!Number.isInteger(level) || level < 0 || level > 8 ||
+      !Number.isInteger(index) || index < 0 || index > 1000000000 ||
+      !Number.isInteger(seed) || seed < 1 || seed > 2147483646) {
+    throw Error('Invalid Indices generator settings.');
+  }
+
+  let state = seed;
+  const draw = (low, high) => {
+    state = state * 48271 % 2147483647;
+    return low + state % (high - low + 1);
+  };
+  const p = draw(2, 8), q = draw(2, 6), r = draw(1, 4), s = draw(1, 4);
+  const c = draw(2, 9), d = draw(2, 7), k = draw(2, 7), j = draw(2, 6);
+  const factor = draw(2, 6), degree = draw(2, 4);
+  const letters = [
+    ['x', 'y', 'z'], ['y', 'z', 'x'], ['z', 'x', 'y'],
+    ['a', 'b', 'c'], ['b', 'c', 'a'], ['c', 'a', 'b']
+  ];
+  const [v, w, z] = letters[draw(0, 5)];
+  const n = degree - 1;
+  const powerTex = String.raw`\frac{${n}}{${degree}}`;
+  const top = c ** degree, bottom = d ** degree;
+  const quotientTex = String.raw`\frac{${top}${v}^{${degree * p}}}{${bottom}${w}^{${degree * q}}}`;
+  const quotient = `${top}*${v}^${degree * p}/(${bottom}*${w}^${degree * q})`;
+  let tex, ascii, hint, rootOnly = false, rule = '', note = '';
+
+  switch (level) {
+    case 0:
+      tex = String.raw`${c}${v}^{${p}}\times${d}${v}^{${q}}`;
+      ascii = `${c}*${v}^${p}*${d}*${v}^${q}`;
+      hint = 'Multiply the coefficients and add the exponents of the shared base.';
+      break;
+    case 1:
+      tex = index % 2
+        ? String.raw`\frac{${c * d}${v}^{${p + q}}}{${d}${v}^{${q}}}`
+        : String.raw`\frac{${v}^{${p + q}}}{${v}^{${q}}}`;
+      ascii = index % 2
+        ? `${c * d}*${v}^${p + q}/(${d}*${v}^${q})`
+        : `${v}^${p + q}/${v}^${q}`;
+      hint = 'Divide the coefficients and subtract the denominator exponent.';
+      break;
+    case 2:
+      tex = String.raw`\left(${v}^{${p}}\right)^{${q}}`;
+      ascii = `(${v}^${p})^${q}`;
+      hint = 'Multiply the inner and outer exponents.';
+      break;
+    case 3:
+      tex = String.raw`\left(${c}${v}^{${p}}\right)^{${r + 1}}`;
+      ascii = `(${c}*${v}^${p})^${r + 1}`;
+      hint = 'Raise both the coefficient and the variable power.';
+      break;
+    case 4:
+      tex = String.raw`\left(\frac{${c}${v}^{${p}}}{${d}${w}^{${q}}}\right)^{${r + 1}}`;
+      ascii = `(${c}*${v}^${p}/(${d}*${w}^${q}))^${r + 1}`;
+      hint = 'Apply the outside power to the entire numerator and denominator.';
+      break;
+    case 5: {
+      const forms = [
+        [`${v}^0`, `${v}^0`],
+        [String.raw`\left(${c}${v}\right)^0`, `(${c}*${v})^0`],
+        [String.raw`\left(\frac{${c}${v}${w}}{${z}}\right)^0`, `(${c}*${v}*${w}/${z})^0`],
+        [String.raw`\frac{${v}^{${p}}}{${v}^{${p}}}`, `${v}^${p}/${v}^${p}`]
+      ];
+      [tex, ascii] = forms[index % forms.length];
+      hint = 'A non-zero base to the power of zero is 1.';
+      break;
+    }
+    case 6: {
+      const forms = [
+        [String.raw`${v}^{-${p}}`, `${v}^(-${p})`],
+        [String.raw`\frac{${v}^{${p}}}{${v}^{${p + q}}}`, `${v}^${p}/${v}^${p + q}`],
+        [String.raw`\frac{${c}${v}^{-${p}}}{${d}${w}^{-${q}}}`, `${c}*${v}^(-${p})/(${d}*${w}^(-${q}))`]
+      ];
+      [tex, ascii] = forms[index % forms.length];
+      hint = 'Move factors across the fraction bar to write positive exponents.';
+      break;
+    }
+    case 7:
+      switch (index % 6) {
+        case 0:
+          tex = String.raw`${v}^{\frac{1}{2}}`;
+          ascii = `${v}^(1/2)`;
+          rootOnly = true;
+          hint = 'Write the simplified square root.';
+          break;
+        case 1:
+          tex = String.raw`\left(${v}^{${degree * p}}\right)^{\frac{1}{${degree}}}`;
+          ascii = `(${v}^${degree * p})^(1/${degree})`;
+          hint = 'Take the indicated root of the variable power.';
+          break;
+        case 2:
+          tex = String.raw`\left(${quotientTex}\right)^{${powerTex}}`;
+          ascii = `(${quotient})^(${n}/${degree})`;
+          hint = 'Take the indicated root, then raise to the numerator of the index.';
+          break;
+        case 3:
+          tex = String.raw`\left(${quotientTex}\right)^{-${powerTex}}`;
+          ascii = `(${quotient})^(-${n}/${degree})`;
+          hint = 'Invert the fraction first, then apply the positive rational index.';
+          break;
+        case 4:
+          tex = String.raw`\left(\frac{${v}^{${degree * p}}}{${bottom}${w}^{${degree * q}}}\right)^{\frac{1}{${degree}}}`;
+          ascii = `(${v}^${degree * p}/(${bottom}*${w}^${degree * q}))^(1/${degree})`;
+          hint = 'Take the indicated root of every factor.';
+          break;
+        case 5:
+          tex = String.raw`\left(\frac{${factor * top}${v}^{${degree * p}}}{${factor * bottom}${w}^{${degree * q}}}\right)^{${powerTex}}`;
+          ascii = `(${factor * top}*${v}^${degree * p}/(${factor * bottom}*${w}^${degree * q}))^(${n}/${degree})`;
+          hint = 'Cancel the common integer factor before applying the rational index.';
+          break;
+      }
+      break;
+    case 8: {
+      const kind = index % 10;
+      if (kind === 0) {
+        tex = String.raw`\frac{${2 * c}${v}^{${p}}${w}^{${q}}}{${3 * d}${z}^{${r}}}\times\frac{${3 * d}${v}^{${s}}${z}^{${r + 1}}}{${c}${w}^{${s}}}`;
+        ascii = `(${2 * c}*${v}^${p}*${w}^${q}/(${3 * d}*${z}^${r}))*(${3 * d}*${v}^${s}*${z}^${r + 1}/(${c}*${w}^${s}))`;
+        rule = mixedRules.multiply;
+        hint = 'Multiply numerators and denominators, then cancel factors and combine powers.';
+      } else if (kind === 1) {
+        tex = String.raw`\frac{${2 * c}${v}^{${p}}${w}^{${q}}}{${3 * d}${z}^{${r}}}\div\frac{${c}${v}^{${s}}${z}^{${r + 1}}}{${3 * d}${w}^{${s}}}`;
+        ascii = `(${2 * c}*${v}^${p}*${w}^${q}/(${3 * d}*${z}^${r}))/(${c}*${v}^${s}*${z}^${r + 1}/(${3 * d}*${w}^${s}))`;
+        rule = mixedRules.divide;
+        hint = 'Multiply by the reciprocal of the second fraction.';
+      } else if (kind === 2) {
+        tex = String.raw`\frac{${c}${v}^{${p}}${w}}{${d}}\div\frac{${k}${w}^{${q}}}{${v}^{${s}}}`;
+        ascii = `(${c}*${v}^${p}*${w}/${d})/(${k}*${w}^${q}/${v}^${s})`;
+        rule = mixedRules.divide;
+        hint = 'Multiply by the reciprocal, then collect the powers of each letter.';
+      } else if (kind === 3) {
+        tex = String.raw`\frac{${c}${v}^{${p}}${w}^{${q}}}{${d}${z}^{${r}}}\div\frac{${k}${v}^{${s}}${z}}{${j}${w}^{${r}}}`;
+        ascii = `(${c}*${v}^${p}*${w}^${q}/(${d}*${z}^${r}))/(${k}*${v}^${s}*${z}/(${j}*${w}^${r}))`;
+        rule = mixedRules.divide;
+        hint = 'Multiply by the reciprocal and simplify each letter separately.';
+      } else if (kind === 4) {
+        tex = String.raw`\left(${quotientTex}\right)^{${powerTex}}`;
+        ascii = `(${quotient})^(${n}/${degree})`;
+        rule = mixedRules.rational;
+        hint = 'Take the indicated root, then apply the numerator of the index.';
+      } else if (kind === 5) {
+        tex = String.raw`\left(${quotientTex}\right)^{-${powerTex}}`;
+        ascii = `(${quotient})^(-${n}/${degree})`;
+        rule = mixedRules.negative;
+        hint = 'Invert the quotient, then apply the positive rational index.';
+      } else if (kind === 6) {
+        tex = String.raw`\left(\frac{${factor * top}${v}^{${degree * p}}}{${factor * bottom}${w}^{${degree * q}}}\right)^{${powerTex}}`;
+        ascii = `(${factor * top}*${v}^${degree * p}/(${factor * bottom}*${w}^${degree * q}))^(${n}/${degree})`;
+        rule = mixedRules.rational;
+        hint = 'Cancel the common factor before applying the rational index.';
+      } else if (kind === 7) {
+        tex = String.raw`\left(${quotientTex}\right)^{${powerTex}}\times\frac{${d}${w}^{${s}}}{${c}${v}^{${r}}}`;
+        ascii = `(${quotient})^(${n}/${degree})*(${d}*${w}^${s}/(${c}*${v}^${r}))`;
+        rule = mixedRules.rational;
+        hint = 'Apply the rational index first, then multiply and combine powers.';
+      } else if (kind === 8) {
+        const zeroForms = [
+          [v+'^0', v+'^0'],
+          [String.raw`\left(${c}${v}\right)^0`, `(${c}*${v})^0`],
+          [String.raw`\left(\frac{${c}${v}${w}}{${z}}\right)^0`, `(${c}*${v}*${w}/${z})^0`]
+        ];
+        [tex, ascii] = zeroForms[k % zeroForms.length];
+        rule = mixedRules.zero;
+        hint = 'Apply the zero-index law to the whole non-zero base.';
+      } else {
+        tex = String.raw`\left(\frac{${c}${v}${w}}{${z}}\right)^0\times\frac{${d}${v}^{${p}}${z}}{${c}${v}^{${r}}${w}}`;
+        ascii = `(${c}*${v}*${w}/${z})^0*(${d}*${v}^${p}*${z}/(${c}*${v}^${r}*${w}))`;
+        rule = mixedRules.zero;
+        hint = 'Replace the zero-index factor with 1, then simplify the fraction.';
+      }
+      note = 'Simplify using the laws of indices. All letters represent positive numbers.';
+      break;
+    }
+  }
+
+  return { ...question(tex, ascii, hint, rootOnly), rule, note };
 }
-function generate(level,index){const p=randint(2,7),q=randint(2,5),c=randint(2,5),d=randint(2,5),v=['x','y','z','a','b','c'][index%6],w=({x:'y',y:'z',z:'x',a:'b',b:'c',c:'a'})[v];let tex,ascii,hint='';
- if(level===7&&index===2)return question(String.raw`\left(\frac{64x^6}{y^3}\right)^{\frac{2}{3}}`,'(64*x^6/y^3)^(2/3)','Take the cube root of the numerator and denominator, then square.');
- if(level===7&&index===3)return question(String.raw`\left(\frac{x^8}{y^6}\right)^{-\frac{3}{2}}`,'(x^8/y^6)^(-3/2)','The negative power inverts the fraction. Then take the square root and cube.');
- if(level===7&&index===4)return question(String.raw`\left(\frac{a^9}{27b^{15}}\right)^{\frac{1}{3}}`,'(a^9/(27*b^15))^(1/3)','Take the cube root of each factor.');
- if(level===7&&index===5)return question(String.raw`\left(\frac{16x^8}{y^{12}}\right)^{\frac{1}{4}}`,'(16*x^8/y^12)^(1/4)','Take the fourth root of the coefficient and powers.');
- if(level===0){if(index===0)return question(String.raw`3y^5\times5y^3`,'3*y^5*5*y^3','Multiply the coefficients, then add the exponents of y.');tex=String.raw`${c}${v}^{${p}}\times${d}${v}^{${q}}`;ascii=`${c}*${v}^${p}*${d}*${v}^${q}`;hint='Multiply the coefficients and add exponents for the shared base.'}
- if(level===1){const n=p+q;if(index%3===0){tex=String.raw`\frac{${v}^{${n}}}{${v}^{${q}}}`;ascii=`${v}^${n}/${v}^${q}`}else{tex=String.raw`\frac{${c*d}${v}^{${n}}}{${d}${v}^{${q}}}`;ascii=`${c*d}*${v}^${n}/(${d}*${v}^${q})`}hint='Divide the coefficients, then subtract the denominator exponent.'}
- if(level===2){tex=String.raw`\left(${v}^{${p}}\right)^{${q}}`;ascii=`(${v}^${p})^${q}`;hint='Multiply the inner exponent by the outside exponent.'}
- if(level===3){tex=String.raw`\left(${c}${v}^{${p}}\right)^{${q}}`;ascii=`(${c}*${v}^${p})^${q}`;hint='Raise both the coefficient and the variable power.'}
- if(level===4){tex=String.raw`\left(\frac{${c}${v}^{${p}}}{${d}${w}^{${q}}}\right)^{${index%2?3:2}}`;ascii=`(${c}*${v}^${p}/(${d}*${w}^${q}))^${index%2?3:2}`;hint='Apply the outside power to the entire numerator and denominator.'}
- if(level===5){if(index%3===0){tex=String.raw`a^0`;ascii='a^0'}else if(index%3===1){tex=String.raw`${v}^0`;ascii=`${v}^0`}else{tex=String.raw`\frac{${v}^{${p}}}{${v}^{${p}}}`;ascii=`${v}^${p}/${v}^${p}`}hint='A non-zero base to the power of zero is 1.'}
- if(level===6){if(index%3===0){tex=String.raw`${v}^{-${p}}`;ascii=`${v}^(-${p})`}else if(index%3===1){tex=String.raw`\frac{${v}^{${p}}}{${v}^{${p+q}}}`;ascii=`${v}^${p}/${v}^${p+q}`}else{tex=String.raw`\frac{${c}${v}^{-${p}}}{${d}${w}^{-${q}}}`;ascii=`${c}*${v}^(-${p})/(${d}*${w}^(-${q}))`}hint='Move factors with negative exponents across the fraction bar to write positive exponents.'}
- if(level===7){const kind=index===0?0:index===1?1:index===2?2:index===3?3:(index-4)%3+2;if(kind===0){tex=String.raw`${v}^{\frac{1}{2}}`;ascii=`${v}^(1/2)`;hint='Use square root notation: sqrt(x) or √x.';return question(tex,ascii,hint,true,[v])}if(kind===1){tex=String.raw`\left(${v}^{${3*q}}\right)^{\frac{1}{3}}`;ascii=`(${v}^${3*q})^(1/3)`;hint='Take the cube root of the inner power.'}if(kind===2){const root=3,outer=2,k=randint(2,5);tex=String.raw`\left(\frac{${k**root}${v}^{${root*p}}}{${w}^{${root*q}}}\right)^{\frac{${outer}}{${root}}}`;ascii=`(${k**root}*${v}^${root*p}/${w}^${root*q})^(${outer}/${root})`;hint='Take the cube root of the coefficient and the variable powers, then square.'}if(kind===3){tex=String.raw`\left(\frac{x^{${2*p}}}{y^{${2*q}}}\right)^{-\frac{3}{2}}`;ascii=`(x^${2*p}/y^${2*q})^(-3/2)`;hint='The negative power turns the fraction upside down. Then take its square root and cube.'}if(kind===4){const root=randint(3,4),k=randint(2,4);tex=String.raw`\left(\frac{${v}^{${root*p}}}{${k**root}${w}^{${root*q}}}\right)^{\frac{1}{${root}}}`;ascii=`(${v}^${root*p}/(${k**root}*${w}^${root*q}))^(1/${root})`;hint='Take the indicated root of the numerator and denominator.'}}
- if(level===8)return generateMixed(index);
- return question(tex,ascii,hint)}
+
+function generatedQuestion(type, variant, seed) {
+  const level = Number(type.slice(8)) - 1;
+  const { expected, ascii, ...content } = generateFromSeed(level, variant, seed);
+  return { ...content, type, eq: ascii, x: signature(expected), generator: 2, seed, variant };
+}
+
+function generate(level, index) {
+  return generateFromSeed(level, index, randint(1, 2147483646));
+}
 
 function signature(value){return JSON.stringify([String(value.c.n),String(value.c.d),Object.entries(value.e).filter(([,e])=>e.n!==0n).sort(([a],[b])=>a.localeCompare(b)).map(([v,e])=>[v,String(e.n),String(e.d)])]);}
 function readShape(source){
@@ -122,9 +332,9 @@ function check(source,q){
 }
 
 function asciiMath(source){
- const show=n=>n.k==='n'?'<mn>'+n.v+'</mn>':n.k==='v'?'<mi>'+n.v+'</mi>':n.k==='group'?'<mrow><mo>(</mo>'+show(n.v)+'<mo>)</mo></mrow>':n.k==='sign'?'<mrow><mo>'+n.sign+'</mo>'+show(n.v)+'</mrow>':n.k==='root'?'<mroot>'+show(n.v)+show(n.n)+'</mroot>':n.k==='^'?'<msup>'+show(n.a)+show(n.b)+'</msup>':n.k==='/'?'<mfrac>'+show(n.a)+show(n.b)+'</mfrac>':'<mrow>'+show(n.a)+'<mo>'+({'*':'×','-':'−'}[n.k]||n.k)+'</mo>'+show(n.b)+'</mrow>';
+ const show=n=>n.k==='n'?'<mn>'+n.v+'</mn>':n.k==='v'?'<mi>'+n.v+'</mi>':n.k==='group'?'<mrow><mo fence="true" stretchy="true" symmetric="true">(</mo><mrow>'+show(n.v)+'</mrow><mo fence="true" stretchy="true" symmetric="true">)</mo></mrow>':n.k==='sign'?'<mrow><mo>'+n.sign+'</mo>'+show(n.v)+'</mrow>':n.k==='root'?'<mroot>'+show(n.v)+show(n.n)+'</mroot>':n.k==='^'?'<msup>'+show(n.a)+show(n.b)+'</msup>':n.k==='/'?'<mfrac>'+show(n.a)+show(n.b)+'</mfrac>':'<mrow>'+show(n.a)+'<mo>'+({'*':'×','-':'−'}[n.k]||n.k)+'</mo>'+show(n.b)+'</mrow>';
  return '<math xmlns="http://www.w3.org/1998/Math/MathML">'+show(readShape(source))+'</math>';
 }
 
-global.AlgebraTownIndices={parse,eq,generate,texMath,answerTex,signature,check,finalIssue,asciiMath,titles:["Law 1 · Multiply powers", "Law 2 · Divide powers", "Law 3 · Power of a power", "Law 4 · Power of a product", "Law 5 · Power of a quotient", "Zero indices", "Negative indices", "Rational indices", "Mixed practice"]};
+global.AlgebraTownIndices={parse,eq,generate,generatedQuestion,texMath,answerTex,signature,check,finalIssue,asciiMath,titles:["Law 1 · Multiply powers", "Law 2 · Divide powers", "Law 3 · Power of a power", "Law 4 · Power of a product", "Law 5 · Power of a quotient", "Zero indices", "Negative indices", "Rational indices", "Mixed practice"]};
 })(typeof window==='undefined'?globalThis:window);

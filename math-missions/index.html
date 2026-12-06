@@ -7,7 +7,7 @@
 <link rel="apple-touch-icon" href="art/algebra-town-icon.png?v=hut-1" sizes="180x180">
 <link rel="stylesheet" href="app.css?v=indices-1">
 <script src="subject-catalog.js?v=2"></script>
-<script src="indices-core.js?v=1"></script><script src="indices-catalog.js?v=1"></script><script src="indices-ui.js?v=1"></script>
+<script src="indices-core.js?v=2"></script><script src="indices-catalog.js?v=1"></script><script src="indices-ui.js?v=2"></script>
 </head><body><div id="missions-app">
   <header class="mm-header">
     <div class="mm-brand">
@@ -2381,7 +2381,17 @@ mount.setMissionBusy=(busy,last)=>{
   const isIndices=kind=>kind?.startsWith('indices-');
   const indicesCore=window.AlgebraTownIndices,indicesCatalog=window.AlgebraTownIndicesCatalog;
   const indicesMount=pick('indices-lab'),indices=window.createTownIndices(indicesMount);
-  const indicesQuestion=q=>{const entry=indicesCatalog.find(v=>v.eq===q.eq&&v.type===q.type);if(!entry)throw Error('Choose a generated Indices question.');return entry;};
+  const indicesQuestion=q=>{
+    if(q.generator===2){
+      const generated=indicesCore.generatedQuestion(q.type,q.variant,q.seed);
+      if(generated.eq!==q.eq)throw Error('This Indices question does not match its generator.');
+      return generated;
+    }
+    const entry=indicesCatalog.find(v=>v.eq===q.eq&&v.type===q.type);
+    if(!entry)throw Error('Choose a generated Indices question.');
+    return entry;
+  };
+  const lastIndicesQuestions=new Map();
   for(let i=0;i<9;i++)names['indices-'+(i+1)]=indicesCore.titles[i];
   const isSubject=kind=>kind?.startsWith('subject-');
   const modeFamilies=['whole','fraction','subject'];
@@ -2614,8 +2624,17 @@ mount.setMissionBusy=(busy,last)=>{
       pick('question-input').focus();
     }
   };
-  function make(type) {
-    if(isIndices(type)){const pool=indicesCatalog.filter(q=>q.type===type);const index=rows.filter(q=>q.type===type).length;const available=pool.filter(q=>!rows.some(r=>r.eq===q.eq));return {...(index===0||type==='indices-9'?available[0]:available[rand(0,available.length-1)])};}
+  function make(type,variation) {
+    if(isIndices(type)){
+      const variant=variation??rows.filter(q=>q.type===type).length;
+      const key=type+':'+variant;
+      let question;
+      do {
+        question=indicesCore.generatedQuestion(type,variant,rand(1,2147483646));
+      } while(rows.some(q=>q.eq===question.eq)||question.eq===lastIndicesQuestions.get(key));
+      lastIndicesQuestions.set(key,question.eq);
+      return question;
+    }
     if(isSubject(type)){
       const options=lab.subjectQuestions(type),q=options[rand(0,options.length-1)];
       return {type:q.type,eq:q.eq};
@@ -2660,8 +2679,8 @@ mount.setMissionBusy=(busy,last)=>{
   }
   const chosen = () => activeTypes().filter(e=>e.checked).map(e=>e.value);
   const mix = () => family()+'/'+chosen().join(',') + '/' + pick('count').value;
-  function unique(type) {
-    if(isIndices(type))return make(type);
+  function unique(type,variation) {
+    if(isIndices(type))return make(type,variation);
     if(isSubject(type)){
       const available=lab.subjectQuestions(type).filter(q=>!rows.some(r=>r.eq===q.eq));
       if(!available.length)return null;
@@ -2692,7 +2711,7 @@ mount.setMissionBusy=(busy,last)=>{
       }else meta.textContent=names[r.type]+' · '+(isRational(r.type)?displayExpansion(r.display||rationalQuestion(r.eq).display):r.type.startsWith('expand-')?polynomial(r.x):'x = '+number(r.x));
       data.append(q,meta);
       const btn = document.createElement('button');btn.type='button';btn.className='cursor-interaction';btn.textContent='Replace';btn.setAttribute('aria-label','Replace question '+(i+1));
-      btn.addEventListener('click',()=>{const replacement=unique(r.type);if(!replacement){message('All formulas for this level are already in the mission.',true);return;}rows[i]=replacement;review();status('Draft · Question '+(i+1)+' replaced');pick('list').children[i].querySelector('button:last-child').focus();});
+      btn.addEventListener('click',()=>{const replacement=unique(r.type,r.variant);if(!replacement){message('All formulas for this level are already in the mission.',true);return;}rows[i]=replacement;review();status('Draft · Question '+(i+1)+' replaced');pick('list').children[i].querySelector('button:last-child').focus();});
       const edit=document.createElement('button');
       edit.type='button';edit.textContent='Edit';edit.setAttribute('aria-label','Edit question '+(i+1));edit.onclick=()=>editEquation(i);
       const actions=document.createElement('div');actions.className='row';if(!isSubject(r.type)&&!isIndices(r.type))actions.append(edit);actions.append(btn);
@@ -3110,5 +3129,5 @@ mount.setMissionBusy=(busy,last)=>{
 <script src="config.js"></script>
 <script src="vendor/supabase.js"></script>
 <script src="town-art.js?v=fantasy-costumes-1"></script>
-<script src="app.js?v=indices-1"></script>
+<script src="app.js?v=indices-2"></script>
 </body></html>
