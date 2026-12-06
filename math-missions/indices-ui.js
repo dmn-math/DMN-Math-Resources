@@ -3,13 +3,15 @@ window.createTownIndices=function(mount){const root=mount.attachShadow({mode:'op
 const workingStyle=document.createElement('style');
 workingStyle.textContent=`
  [hidden]{display:none!important}
- .indices-row--checked{grid-template-columns:4.1rem 1.2rem minmax(0,1fr) auto;grid-template-areas:"step left left action" ". equal right right";row-gap:5px;padding-block:16px}
- .indices-row--checked .indices-left{padding-block:.2em;overflow-y:hidden}
- .indices-row--checked .indices-right{display:flex;align-items:center;gap:8px;flex-wrap:wrap;overflow:visible}
- .indices-row--checked .worked-expression{display:block;min-height:0;width:max-content;max-width:100%;padding:.3em .15em;overflow-x:auto;overflow-y:hidden;font:normal 24px Cambria,"STIX Two Math","Times New Roman",serif}
+ #checked-steps{overflow-x:auto;padding-block:.35em}
+ .indices-row--checked{grid-template-columns:max-content max-content 1.2rem minmax(max-content,1fr) max-content;grid-template-areas:"step left equal right action";column-gap:12px;min-width:max-content;width:100%;padding-block:16px}
+ .indices-row--checked .indices-left{min-width:max-content;padding-block:.3em;overflow:visible}
+ .indices-row--checked .indices-equal{align-self:center;padding-top:0}
+ .indices-row--checked .indices-right{display:flex;align-items:center;gap:8px;min-width:max-content;flex-wrap:nowrap;overflow:visible}
+ .indices-row--checked .worked-expression{display:block;min-height:0;width:max-content;max-width:none;padding:.3em .15em;overflow:visible;font:normal 24px Cambria,"STIX Two Math","Times New Roman",serif}
  .indices-row--checked .worked-expression math{display:inline-block;vertical-align:middle}
  .indices-row--checked .checked-mark{margin-left:0;white-space:nowrap}
- @media(max-width:650px){.indices-row--checked{grid-template-columns:3rem 1.1rem minmax(0,1fr) auto;grid-template-areas:"step left left action" ". equal right right"}.indices-row--checked .worked-expression{font-size:22px}}
+ @media(max-width:650px){.indices-row--checked{grid-template-columns:max-content max-content 1.1rem minmax(max-content,1fr) max-content;grid-template-areas:"step left equal right action";column-gap:8px}.indices-row--checked .worked-expression{font-size:22px}}
 `;
 root.append(workingStyle);
 let mathTree=[],mathId=0,activeMathId=null,deviceKeyboard=false;
