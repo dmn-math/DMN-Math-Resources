@@ -1043,10 +1043,26 @@
       actions.append(remove);row.append(actions);
       list.append(row);
   }
-  q('mm-refresh-missions').onclick=()=>busy(q('mm-refresh-missions'),async()=>{
-    const next=await rpc('mm_state');
-    if(next.role==='student'&&!q('mm-view-student').hidden){state=next;renderStudent();}
-  });
+  let refreshingMissions=false;
+  async function refreshStudentMissions(automatic=false){
+    if(refreshingMissions||state?.role!=='student'||q('mm-view-student').hidden||document.hidden)return;
+    const student=user?.id,session=sessionVersion;
+    refreshingMissions=true;
+    try{
+      const next=await rpc('mm_state');
+      if(student!==user?.id||session!==sessionVersion||state?.role!=='student'||q('mm-view-student').hidden)return;
+      if(next.role==='student'){
+        const changed=JSON.stringify(next.missions)!==JSON.stringify(state.missions);
+        state=next;
+        if(!automatic||changed)renderStudent();
+      }
+    }finally{refreshingMissions=false;}
+  }
+  q('mm-refresh-missions').onclick=()=>busy(q('mm-refresh-missions'),()=>refreshStudentMissions());
+  const refreshMissionsInBackground=()=>refreshStudentMissions(true).catch(()=>{});
+  window.addEventListener('focus',refreshMissionsInBackground);
+  document.addEventListener('visibilitychange',()=>{if(!document.hidden)refreshMissionsInBackground();});
+  setInterval(refreshMissionsInBackground,30000);
   let dailyQuests=[],dailyDay=null,dailyQuestRequest=0;
   async function loadDailyQuests(){
     if(state?.role!=='student')return;

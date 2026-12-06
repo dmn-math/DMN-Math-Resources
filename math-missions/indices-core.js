@@ -286,6 +286,74 @@ function generatedQuestion(type, variant, seed) {
   return { ...content, type, eq: ascii, x: signature(expected), generator: 2, seed, variant };
 }
 
+// Student RPCs intentionally send expressions without answer or generator data.
+// Rebuild the display and local checks from that expression instead of requiring
+// a match in the legacy catalogue.
+function storedQuestion(item) {
+  if (!/^indices-[1-9]$/.test(item?.type) || typeof item.eq !== 'string') {
+    throw Error('This Indices question is incomplete. Refresh missions and try again.');
+  }
+  const expected = parse(item.eq), tree = readShape(item.eq);
+  const ungroup = node => node.k === 'group' ? ungroup(node.v) : node;
+  const plain = node => show(ungroup(node));
+  function show(node) {
+    if (node.k === 'n' || node.k === 'v') return node.v;
+    if (node.k === 'group') return String.raw`\left(${show(node.v)}\right)`;
+    if (node.k === 'sign') return node.sign + show(node.v);
+    if (node.k === 'root') return String.raw`\sqrt[${plain(node.n)}]{${plain(node.v)}}`;
+    if (node.k === '^') return `${show(node.a)}^{${plain(node.b)}}`;
+    if (node.k === '/') return String.raw`\frac{${plain(node.a)}}{${plain(node.b)}}`;
+    if (node.k === '*') {
+      const right = ungroup(node.b);
+      const adjacent = right.k === 'v' || right.k === '^' && ungroup(right.a).k === 'v';
+      return plain(node.a) + (adjacent ? '' : String.raw`\times `) + plain(node.b);
+    }
+    return show(node.a) + node.k + show(node.b);
+  }
+  const level = Number(item.type.slice(8)) - 1;
+  const hints = [
+    'Multiply the coefficients and add the exponents of the shared base.',
+    'Divide the coefficients and subtract the denominator exponent.',
+    'Multiply the inner and outer exponents.',
+    'Raise both the coefficient and the variable power.',
+    'Apply the outside power to the entire numerator and denominator.',
+    'A non-zero base to the power of zero is 1.',
+    'Move factors across the fraction bar to write positive exponents.',
+    'Take the indicated root, then apply the numerator of the index.',
+    'Simplify coefficients and combine powers; apply zero, negative and rational index laws where needed.'
+  ];
+  const rootOnly = level === 7 && /^[a-z]\^\(1\/2\)$/.test(item.eq.replace(/\s/g, ''));
+  let hint=rootOnly ? 'Write the simplified square root.' : hints[level], rule='';
+  if(level===8){
+    const nodes=[];
+    const visit=node=>{nodes.push(node);for(const field of ['v','a','b','n'])if(node[field]&&typeof node[field]==='object')visit(node[field]);};
+    visit(tree);
+    const indexValue=node=>{
+      const n=ungroup(node);
+      if(n.k==='n')return rat(n.v);
+      if(n.k==='sign')return n.sign==='-'?neg(indexValue(n.v)):indexValue(n.v);
+      if(n.k==='/')return divide(indexValue(n.a),indexValue(n.b));
+      if(n.k==='*')return times(indexValue(n.a),indexValue(n.b));
+      if(n.k==='+')return add(indexValue(n.a),indexValue(n.b));
+      if(n.k==='-')return sub(indexValue(n.a),indexValue(n.b));
+      return R1;
+    };
+    const zero=nodes.some(n=>n.k==='^'&&indexValue(n.b).n===0n);
+    const negative=nodes.some(n=>n.k==='^'&&indexValue(n.b).n<0n);
+    const outer=ungroup(tree);
+    if(zero){rule=mixedRules.zero;hint='Replace each zero-index factor with 1, then simplify the remaining factors.';}
+    else if(outer.k==='/'&&ungroup(outer.b).k==='/'){rule=mixedRules.divide;hint='Multiply by the reciprocal, then collect the powers of each letter.';}
+    else if(outer.k==='*'&&ungroup(outer.a).k==='/'&&ungroup(outer.b).k==='/'){rule=mixedRules.multiply;hint='Multiply numerators and denominators, then cancel factors and combine powers.';}
+    else{rule=negative?mixedRules.negative:mixedRules.rational;hint=negative?'Invert the fraction first, then apply the positive rational index.':'Take the indicated root, then apply the numerator of the index and combine powers.';}
+  }
+  return {
+    type:item.type, eq:item.eq, ascii:item.eq, tex:show(tree), expected,
+    x:signature(expected), rootOnly,
+    vars:[...new Set(item.eq.replace(/sqrt|root/g, '').match(/[a-z]/g) || [])],
+    hint, rule, note:'Simplify using the laws of indices. All letters represent positive numbers.'
+  };
+}
+
 function generate(level, index) {
   return generateFromSeed(level, index, randint(1, 2147483646));
 }
@@ -336,5 +404,5 @@ function asciiMath(source){
  return '<math xmlns="http://www.w3.org/1998/Math/MathML">'+show(readShape(source))+'</math>';
 }
 
-global.AlgebraTownIndices={parse,eq,generate,generatedQuestion,texMath,answerTex,signature,check,finalIssue,asciiMath,titles:["Law 1 · Multiply powers", "Law 2 · Divide powers", "Law 3 · Power of a power", "Law 4 · Power of a product", "Law 5 · Power of a quotient", "Zero indices", "Negative indices", "Rational indices", "Mixed practice"]};
+global.AlgebraTownIndices={parse,eq,generate,generatedQuestion,storedQuestion,texMath,answerTex,signature,check,finalIssue,asciiMath,titles:["Law 1 · Multiply powers", "Law 2 · Divide powers", "Law 3 · Power of a power", "Law 4 · Power of a product", "Law 5 · Power of a quotient", "Zero indices", "Negative indices", "Rational indices", "Mixed practice"]};
 })(typeof window==='undefined'?globalThis:window);

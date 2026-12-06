@@ -7,7 +7,7 @@
 <link rel="apple-touch-icon" href="art/algebra-town-icon.png?v=hut-1" sizes="180x180">
 <link rel="stylesheet" href="app.css?v=indices-1">
 <script src="subject-catalog.js?v=2"></script>
-<script src="indices-core.js?v=2"></script><script src="indices-catalog.js?v=1"></script><script src="indices-ui.js?v=2"></script>
+<script src="indices-core.js?v=3"></script><script src="indices-catalog.js?v=1"></script><script src="indices-ui.js?v=2"></script>
 </head><body><div id="missions-app">
   <header class="mm-header">
     <div class="mm-brand">
@@ -2388,8 +2388,7 @@ mount.setMissionBusy=(busy,last)=>{
       return generated;
     }
     const entry=indicesCatalog.find(v=>v.eq===q.eq&&v.type===q.type);
-    if(!entry)throw Error('Choose a generated Indices question.');
-    return entry;
+    return entry||indicesCore.storedQuestion(q);
   };
   const lastIndicesQuestions=new Map();
   for(let i=0;i<9;i++)names['indices-'+(i+1)]=indicesCore.titles[i];
@@ -3129,5 +3128,5 @@ mount.setMissionBusy=(busy,last)=>{
 <script src="config.js"></script>
 <script src="vendor/supabase.js"></script>
 <script src="town-art.js?v=fantasy-costumes-1"></script>
-<script src="app.js?v=indices-2"></script>
+<script src="app.js?v=indices-3"></script>
 </body></html>
