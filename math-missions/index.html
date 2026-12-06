@@ -5,8 +5,9 @@
 <link rel="icon" href="art/algebra-town-favicon.ico?v=hut-1" sizes="16x16 32x32 48x48">
 <link rel="icon" href="art/algebra-town-logo.svg?v=hut-1" type="image/svg+xml" sizes="any">
 <link rel="apple-touch-icon" href="art/algebra-town-icon.png?v=hut-1" sizes="180x180">
-<link rel="stylesheet" href="app.css?v=maths-keyboard-2">
+<link rel="stylesheet" href="app.css?v=indices-1">
 <script src="subject-catalog.js?v=2"></script>
+<script src="indices-core.js?v=1"></script><script src="indices-catalog.js?v=1"></script><script src="indices-ui.js?v=1"></script>
 </head><body><div id="missions-app">
   <header class="mm-header">
     <div class="mm-brand">
@@ -156,6 +157,7 @@
         <summary><strong>Making x the Subject</strong><small>Rearrange formulas across seven Equation Lab levels.</small></summary>
         <div data-mm-topic-editor></div>
       </details>
+      <details class="mm-card mm-teacher-topic" id="mm-topic-indices"><summary><strong>Indices</strong><small>Index laws, zero, negative and rational indices, and mixed practice.</small></summary><div data-mm-topic-editor></div></details>
       <section class="mm-card"><h2 id="mm-class-missions-title" tabindex="-1">Class missions</h2><p class="mm-muted">Reuse an assignment for the next round of practice.</p><p id="mm-quest-teacher-note" role="status" class="mm-muted"></p><div id="mm-published"></div></section>
     </section>
     <dialog id="mm-quest-settings" class="mm-town-dialog" aria-labelledby="mm-quest-settings-title">
@@ -385,7 +387,7 @@
       <div class="cols">
         <section class="group" aria-label="Task settings">
           <h3>1. Set up the task</h3>
-          <label class="field" data-equation-family>Mission type<select data-family><option value="whole">Non-fractional equations</option><option value="fraction">Fractional equations</option><option value="expand" hidden>Bracket expansion</option><option value="rational" hidden>Fractional expression</option><option value="subject" hidden>Making x the Subject</option></select></label>
+          <label class="field" data-equation-family>Mission type<select data-family><option value="whole">Non-fractional equations</option><option value="fraction">Fractional equations</option><option value="expand" hidden>Bracket expansion</option><option value="rational" hidden>Fractional expression</option><option value="subject" hidden>Making x the Subject</option><option value="indices" hidden>Indices</option></select></label>
           <label class="field">Task title<input data-title value="Solve equations without fractions" maxlength="100"></label>
           <label class="field">Assign to class<input data-class value="3B G2" maxlength="50"></label>
           <div class="pair">
@@ -427,6 +429,7 @@
             <label class="choice"><input type="checkbox" value="subject-6" checked> Level 6 · Squares and square roots</label>
             <label class="choice"><input type="checkbox" value="subject-7" checked> Level 7 · Squares and roots with other operations</label>
           </fieldset>
+<fieldset data-types-indices hidden><legend>Indices topics to include</legend><label class="choice"><input type="checkbox" value="indices-1" checked> Law 1 · Multiply powers</label><label class="choice"><input type="checkbox" value="indices-2" checked> Law 2 · Divide powers</label><label class="choice"><input type="checkbox" value="indices-3" checked> Law 3 · Power of a power</label><label class="choice"><input type="checkbox" value="indices-4" checked> Law 4 · Power of a product</label><label class="choice"><input type="checkbox" value="indices-5" checked> Law 5 · Power of a quotient</label><label class="choice"><input type="checkbox" value="indices-6" checked> Zero indices</label><label class="choice"><input type="checkbox" value="indices-7" checked> Negative indices</label><label class="choice"><input type="checkbox" value="indices-8" checked> Rational indices</label><label class="choice"><input type="checkbox" value="indices-9" checked> Mixed practice</label></fieldset>
           <label class="field" data-mode-field>Working mode
             <select data-working-mode><option value="unguided">Unguided · I’ll write the working</option><option value="guided">Guided · Calculate for me</option></select>
           </label>
@@ -456,11 +459,11 @@
       <p data-preview-title></p>
       <p data-play-status tabindex="-1" role="status" aria-live="polite"></p>
       <button type="button" class="cursor-interaction" data-retry hidden>Retry saving</button>
-      <button type="button" class="mission-previous secondary cursor-interaction" data-prev aria-label="Previous question" hidden>← Previous question</button>
+      <button type="button" class="mission-previous secondary cursor-interaction" data-prev aria-label="Previous question" style="background:#fff;color:#263b37;border:1px solid #cbdad0" hidden>← Previous question</button>
       <section data-expansion-practice class="mm-expansion-lab" hidden aria-label="Bracket expansion practice">
         <div class="mm-expansion-intro">
           <div><small>BRACKETS · LIKE TERMS</small><h3 data-expansion-heading tabindex="-1">Expand and simplify brackets</h3><p>Expand the brackets and collect like terms.</p></div>
-          <div class="mission-pager" data-expansion-pager aria-label="Question navigation" role="group"><button type="button" data-expansion-next class="main cursor-interaction">Next question →</button></div>
+          
         </div>
         <div class="mm-expansion-card">
           <div class="row between mm-expansion-head">
@@ -496,7 +499,9 @@
           </form>
           <p class="feedback" data-expansion-feedback role="status" tabindex="-1"></p>
         </div>
+        <div class="mission-pager mission-pager-bottom" data-expansion-pager aria-label="Question navigation" role="group"><button type="button" data-expansion-next class="main cursor-interaction">Next question →</button></div>
       </section>
+      <div data-indices-lab hidden></div>
       <div data-equation-lab></div><template data-equation-lab-template><style>
 :host{--ink:#263b37;--muted:#73817c;--green:#236b52;--pale:#edf5ed;--line:#dfe6df;--paper:#fff;--bg:#f6f7f2;--purple:#735aaa;--orange:#a86622}*{box-sizing:border-box}:host{display:block;margin:0;background:var(--bg);color:var(--ink);font-family:Inter,ui-sans-serif,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;font-size:14px}button,input,select{font:inherit}button{cursor:pointer}button:disabled{cursor:default;opacity:.45}button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid #ad95db;outline-offset:3px}header{height:83px;border-bottom:1px solid var(--line);background:#fff;display:flex;align-items:center;justify-content:space-between;padding:0 5%;gap:15px}.brand{display:flex;align-items:center;gap:12px;font-size:22px;font-weight:750;letter-spacing:-.7px}.brand-icon{display:grid;place-items:center;background:var(--green);color:#fff;border-radius:13px;width:42px;height:42px;font-family:Georgia;font-size:28px}.brand span:last-child{color:var(--green)}.header-right{display:flex;align-items:center;gap:20px}.tag{background:var(--pale);color:var(--green);font-size:11px;font-weight:750;letter-spacing:1.2px;padding:8px 11px;border-radius:6px}.textbtn{background:none;border:0;color:var(--muted);padding:8px}.intro{max-width:1240px;margin:35px auto 25px;padding:0 32px;display:flex;align-items:center;justify-content:space-between;gap:20px}.eyebrow{font-size:10px;letter-spacing:1.8px;font-weight:800;color:var(--green);margin-bottom:9px}h1{font-size:32px;line-height:1.2;letter-spacing:-1.2px;margin:0 0 9px}p{line-height:1.6;margin:0;color:var(--muted)}.intro-note{font-family:Georgia,serif;font-style:italic;max-width:195px;font-size:17px;color:#7d8b78;transform:rotate(-3deg)}main{max-width:1240px;padding:0 32px 40px;margin:auto;display:grid;grid-template-columns:260px minmax(0,1fr);gap:24px}.card{background:var(--paper);border:1px solid var(--line);border-radius:17px}.settings{padding:23px 19px;height:fit-content}.section-title{font-size:11px;font-weight:750;letter-spacing:1.4px;text-transform:uppercase;margin-bottom:16px}.setting-label{font-size:12px;font-weight:700;margin:19px 0 9px;display:block}.type-tabs{display:flex;background:#f2f4ef;border-radius:9px;padding:4px;gap:3px}.type-tabs button{background:transparent;border:0;border-radius:6px;font-size:12px;padding:9px 5px;flex:1;color:var(--muted)}.type-tabs button.active{background:white;color:var(--green);box-shadow:0 1px 5px #263b3712;font-weight:700}.levels{display:flex;gap:7px}.levels button{flex:1;border:1px solid var(--line);background:white;border-radius:9px;padding:10px 3px;font-size:12px;color:var(--muted)}.levels button.active{background:var(--green);border-color:var(--green);color:white}.difficulty-note{font-size:11px;min-height:36px;margin:10px 0 17px}.divider{height:1px;background:var(--line);margin:20px 0}.mode{width:100%;display:flex;text-align:left;gap:10px;align-items:flex-start;border:1px solid var(--line);border-radius:10px;padding:12px 10px;background:white;color:var(--ink);margin:8px 0}.mode.active{border-color:#89ac96;background:#f2f8f0}.radio{border:1.5px solid #c5cec3;width:15px;height:15px;border-radius:50%;flex-shrink:0;margin-top:2px}.mode.active .radio{border:4px solid var(--green)}.mode strong{font-size:12px;display:block;margin-bottom:4px}.mode small{font-size:10px;line-height:1.5;display:block;color:var(--muted)}.rule-card{padding:16px;border-radius:10px;background:#f4f0fa;margin-top:21px}.rule-card strong{color:var(--purple);font-size:12px}.rule-card p{font-size:11px;color:#807091;margin-top:7px}.workspace{min-width:0}.exercise-bar{display:flex;justify-content:space-between;align-items:center;margin-bottom:13px;gap:10px}.exercise-label{font-size:12px;font-weight:650}.exercise-label span{color:var(--muted);font-weight:400;margin-left:8px}.pill{font-size:10px;border:1px solid var(--line);padding:6px 10px;border-radius:20px;background:white;color:var(--muted)}.lab{overflow:hidden}.lab-top{display:flex;justify-content:space-between;align-items:center;padding:20px 25px 0}.lab-top small{font-size:10px;letter-spacing:1.3px;color:var(--muted);font-weight:700}.status{font-size:11px;color:var(--green);background:var(--pale);padding:7px 10px;border-radius:20px;display:flex;align-items:center;gap:6px}.dot{width:6px;height:6px;background:currentColor;border-radius:50%}.status.warn{background:#fff0df;color:var(--orange)}.equation-area{padding:18px 25px 0}.equation{display:grid;grid-template-columns:minmax(0,1fr) 45px minmax(0,1fr);align-items:center;min-height:100px;gap:12px}.math{font-family:Cambria,"Times New Roman",serif;font-size:42px;line-height:1.6;letter-spacing:-.5px;text-align:center;overflow-wrap:anywhere}.math var{font-style:italic}.equal{font-family:Georgia,serif;font-size:33px;color:#98a79a;text-align:center}.frac{display:inline-flex;vertical-align:middle;flex-direction:column;align-items:center;font-size:.78em;line-height:1.15;margin:0 .08em}.frac>span:first-child{border-bottom:1px solid currentColor;padding:0 .12em .08em}.frac>span:last-child{padding:.08em .12em 0}.operation-fraction{font-size:1em;line-height:1.3}.balance-art{display:block;width:100%;height:48px;margin:0 auto 1px;overflow:visible}.balance-beam{transform-origin:350px 13px;transition:transform .3s}.balance-art.warn .balance-beam{transform:rotate(4deg)}.side-labels{display:grid;grid-template-columns:1fr 45px 1fr;gap:12px;text-align:center;font-size:9px;letter-spacing:1.3px;font-weight:700;color:#96a294;margin-bottom:12px}.controls{display:grid;grid-template-columns:minmax(0,1fr) 45px minmax(0,1fr);gap:12px;padding:0 25px 24px}.control-panel{background:#f6f8f3;border:1px solid #e7ece2;padding:13px;border-radius:12px}.operator-row{display:flex;gap:5px}.op{flex:1;border:1px solid #dce4d8;border-radius:6px;padding:6px 2px;background:#fff;color:#6f7d6b;font-size:21px;line-height:1.1}.op.selected{border-color:var(--green);background:#e4eee1;color:var(--green);box-shadow:inset 0 0 0 1px var(--green)}.value-row{display:flex;gap:7px;margin-top:9px}.value-row input{width:0;min-width:0;flex:1;border:1px solid #dce4d8;border-radius:7px;background:white;padding:10px;color:var(--ink)}.apply{border:0;background:var(--green);color:white;border-radius:7px;padding:9px 14px;font-size:11px;font-weight:650}.side-done{font-size:11px;color:var(--green);margin-top:8px;min-height:16px}.controls-middle{display:flex;align-items:center;justify-content:center;color:#b3bdb0;font-size:20px}.feedback{padding:16px 23px;background:#edf5ed;border-top:1px solid #dce9da;display:flex;gap:11px;align-items:flex-start;min-height:72px}.feedback.warn{background:#fff5e8;border-color:#f0dfc6}.feedback.error{background:#fff0ed;border-color:#f0d7cf}.feedback.success{background:#e4f4e9}.feedback-icon{border:1px solid currentColor;border-radius:50%;width:19px;height:19px;flex-shrink:0;display:grid;place-items:center;color:var(--green);font-weight:700;font-size:11px;margin-top:1px}.feedback.warn .feedback-icon{color:var(--orange)}.feedback.error .feedback-icon{color:#b74b32}.feedback strong{display:block;font-size:12px;margin-bottom:4px}.feedback p{font-size:11px;color:#6b7c67;line-height:1.6}.feedback.warn p{color:#92774c}.feedback.error p{color:#a46353}.actions{display:flex;align-items:center;justify-content:space-between;padding:16px 0;gap:12px}.secondary{background:#fff;border:1px solid var(--line);border-radius:8px;padding:10px 13px;font-size:11px;color:#53674f}.actions-left{display:flex;gap:7px}.primary{border:0;background:var(--green);color:#fff;border-radius:8px;padding:11px 18px;font-size:11px;font-weight:700}.history{padding:21px 23px}.history-header{display:flex;align-items:center;justify-content:space-between}.history-header h2{font-size:13px;margin:0}.history-header small{font-size:10px;color:var(--muted)}.history-row{display:grid;grid-template-columns:28px minmax(0,1fr) auto;gap:12px;align-items:center;padding:14px 0;border-bottom:1px solid #edf0e9}.history-row:last-child{border:0;padding-bottom:0}.step-number{width:24px;height:24px;border-radius:50%;background:#f0f4ed;color:#84907d;display:grid;place-items:center;font-size:10px}.history-math{font-family:Cambria,Georgia,serif;font-size:22px;overflow-wrap:anywhere}.history-note{font-size:10px;color:#7c8d74;text-align:right;max-width:150px}.footnote{margin:17px 0 0;font-size:10px;color:#96a18f;text-align:center}.manual{padding:0 25px 23px}.manual-inner{background:#f4f0fa;border:1px solid #e5dcf0;border-radius:10px;padding:16px}.manual-title{font-size:12px;font-weight:700;color:var(--purple);margin-bottom:7px}.manual p{font-size:11px;color:#8a799f;margin-bottom:11px}.working-inputs{display:grid;grid-template-columns:1fr 25px 1fr;align-items:center;gap:10px}.working-inputs input{width:100%;padding:11px;border:1px solid #d5c6e6;border-radius:7px;background:white;color:var(--ink)}.check{margin-top:10px;background:var(--purple);color:white;border:0;border-radius:7px;padding:10px 15px;font-size:11px}.hint{background:#fff8e9;border:1px solid #ecdfc5;border-radius:9px;padding:13px 16px;font-size:12px;line-height:1.6;margin-bottom:14px;color:#92703e}.hidden{display:none!important}dialog{max-width:590px;width:calc(100% - 32px);border:1px solid var(--line);border-radius:17px;color:var(--ink);padding:28px;box-shadow:0 20px 100px #17332733}dialog::backdrop{background:#20382e66}dialog h2{font-size:23px;letter-spacing:-.6px;margin:0 0 16px}dialog p,dialog li{font-size:13px;line-height:1.8}dialog li{margin:8px 0;color:var(--muted)}dialog .secondary{margin-top:16px}#custom input{width:100%;padding:12px;border:1px solid var(--line);border-radius:8px;margin:16px 0}#custom-error{color:#b74b32;font-size:12px}footer{max-width:1176px;margin:0 auto 25px;border-top:1px solid var(--line);padding-top:18px;display:flex;justify-content:space-between;font-size:10px;color:#96a18f}.mobile-settings{display:none}@media(min-width:1450px){.intro{margin-top:48px}main{gap:30px}.equation-area{padding-top:30px;padding-bottom:8px}.math{font-size:48px}}@media(max-width:850px){header{padding:0 24px}.intro-note{display:none}.intro,main{padding-left:22px;padding-right:22px}main{grid-template-columns:220px minmax(0,1fr);gap:16px}.settings{padding:20px 14px}.controls{padding-left:16px;padding-right:16px;gap:5px;grid-template-columns:1fr 20px 1fr}.control-panel{padding:9px}.math{font-size:34px}.value-row{flex-wrap:wrap}.value-row input{flex-basis:100%;width:100%}.apply{width:100%}.header-right{gap:8px}footer{margin-left:22px;margin-right:22px}}@media(max-width:650px){header{height:70px;padding:0 18px}.brand{font-size:20px}.tag{display:none}.header-right .textbtn{font-size:12px}.intro{margin:25px auto 20px;padding:0 18px}h1{font-size:28px}.intro p{font-size:12px}main{display:block;padding:0 14px 28px}.settings{margin-bottom:18px;padding:16px}.settings>.section-title{margin-bottom:12px}.settings-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}.setting-label{margin-top:3px}.difficulty-note{min-height:0;margin-bottom:0}.settings .divider{margin:15px 0}.mode-wrap{display:flex;gap:8px}.mode{margin:0;flex:1;padding:10px 7px}.mode small{font-size:9px}.mode strong{font-size:10px}.rule-card{display:none}.lab-top{padding:16px 16px 0}.equation-area{padding:12px 12px 0}.math{font-size:34px}.equation{gap:5px;grid-template-columns:1fr 30px 1fr}.side-labels{grid-template-columns:1fr 30px 1fr}.controls{padding:0 12px 18px;grid-template-columns:1fr 20px 1fr}.controls-middle{font-size:15px}.op{font-size:21px}.actions{flex-wrap:wrap}.actions-left{gap:4px}.secondary{padding:10px;font-size:10px}.primary{padding:11px 12px}.history{padding:18px}.history-note{font-size:9px;max-width:95px}.history-math{font-size:20px}.manual{padding:0 12px 18px}.working-inputs{gap:5px}.working-inputs input{padding:10px 7px}.feedback{padding:14px 16px}footer{margin:0 18px 20px}.exercise-label span{display:none}}@media(prefers-reduced-motion:reduce){*{transition:none!important}}
 
@@ -756,16 +761,18 @@ main{display:block;max-width:none;margin:0;padding:0}
 <p id="value-help" class="value-help hidden">Input tips: x^2 · (x+3)^2 · sqrt(x+4) · x+1 · (x-2)(x+2)</p><div class="manual hidden" id="manual"><div class="manual-inner"><div class="manual-title">Your turn: write the next line.</div><p id="manual-instructions">Work out both sides, then enter the resulting expressions.</p><div class="working-inputs"><input id="work-left" aria-label="Your next left-hand side" placeholder="Left-hand side" autocomplete="off" spellcheck="false" data-math-entry autocapitalize="none" autocorrect="off"><span style="text-align:center">=</span><input id="work-right" aria-label="Your next right-hand side" placeholder="Right-hand side" autocomplete="off" spellcheck="false" data-math-entry autocapitalize="none" autocorrect="off"></div><button class="check" id="check-working">Check my working →</button></div></div>
 <section id="free-workspace" class="free-workspace hidden" aria-label="Your working"><div class="free-heading"><h2>Your working</h2><span id="free-equation-kind" class="pill"></span></div><p id="free-input-help" class="free-input-help">Write one complete equation per step. Use the symbols when needed; Tab moves between numerator and denominator fields.</p><div class="free-tools" role="group" aria-label="Insert mathematical notation"><button class="notation-tool" data-insert="fraction" title="Insert fraction" aria-label="Insert fraction"><span class="frac notation-fraction" aria-hidden="true"><span>□</span><span>□</span></span></button><button class="notation-tool" data-insert="brackets" aria-label="Insert brackets" title="Insert brackets">( )</button><button class="notation-tool" data-insert="square" aria-label="Square current term" title="Square current term">x²</button><button class="notation-tool" data-insert="plusminus" aria-label="Insert plus or minus">±</button></div><div id="free-rows"></div></section>
 <div class="feedback" id="feedback" role="status" aria-live="polite"><div class="feedback-icon" id="feedback-icon">✓</div><div><strong id="feedback-title">A balanced beginning.</strong><p id="feedback-text">Choose an operation and a value on either side to take your first step.</p></div></div></div>
-<div class="actions"><div class="actions-left"><button class="secondary" id="undo">↶ Undo</button><button class="secondary" id="hint-btn">✧ Hint</button><button class="secondary" id="custom-btn">Custom</button></div><div class="mission-pager" id="equation-pager" role="group" aria-label="Question navigation"><button class="primary" id="next">Next question →</button></div></div><div class="hint hidden" id="hint" role="status"></div>
+<div class="actions"><div class="actions-left"><button class="secondary" id="undo">↶ Undo</button><button class="secondary" id="hint-btn">✧ Hint</button><button class="secondary" id="custom-btn">Custom</button></div></div><div class="hint hidden" id="hint" role="status"></div>
 <p class="footnote">Take your time. A good method matters more than a quick answer.</p>
+<div class="mission-pager mission-pager-bottom" id="equation-pager" role="group" aria-label="Question navigation"><button class="primary" id="next">Next question →</button></div>
 </section></main>
 <footer><span>Equation Lab &nbsp; / &nbsp; Learn by balancing</span><button class="textbtn" id="download" style="padding:0;font-size:10px">Download offline HTML ↓</button></footer>
 <dialog id="help"><h2>One equation. Two equal sides.</h2><p>Our goal is to get <b>x on its own</b>, with a number on the other side.</p><ol><li>Choose <b>+, −, × or ÷</b> and enter a value, then press <b>Apply</b> on either side.</li><li>Changing just one side breaks the balance. Apply the <b>same operation with the same value</b> to the other side.</li><li>In <b>Calculate for me</b>, each side simplifies automatically. In <b>I’ll write the working</b>, enter a complete next equation in each numbered step and press Check.</li><li>Repeat until you reach <b>x = a number</b> (or a number = x).</li></ol><p><b>Input tips:</b> Type 3x, -2, 1/2 or (x+1)/3. You can add or subtract x terms and x^2. Use sqrt(x+4) for a square root. With variable denominators, multiply by the common denominator and keep its excluded values. For two answers, type ±3 or 3, -3.</p><p style="margin-top:12px"><b>Difficulty:</b> Level 1 has x on one side; Level 2 adds brackets or more steps; Level 3 has x on both sides. Non-fractional Level 4 adds squared expressions. Fractional Level 4 adds linear denominators without a standalone added constant; these equations reduce to linear equations. In “I’ll write the working” for either equation type, or Fractional Level 4, enter a complete equation in each numbered working row and select Check. You can simplify or clear denominators in any valid order. Use the square symbol after a term: x becomes x², and (x+2) becomes (x+2)². The square symbol does not insert brackets. Select Edit to revise a checked step; later steps will be cleared. For squared equations, keep both roots. After squaring, check answers in the original equation.</p><button class="secondary" id="close-help">Got it</button></dialog>
 <dialog id="custom"><h2>Try your own equation</h2><p>Enter an equation with one or two rational real solutions. Try (x+3)^2 = 16, sqrt(x+4) = 5, or 6/(x+1) = 2.</p><input id="custom-equation" aria-label="Custom equation" placeholder="2x - 5 = 5" autocomplete="off" spellcheck="false"><p id="custom-error" role="alert"></p><div style="display:flex;gap:10px"><button class="primary" id="start-custom">Start equation</button><button class="secondary" id="close-custom" style="margin:0">Cancel</button></div></dialog>
 <section id="simplify-main" class="simp-main hidden" aria-label="Simplifying Fractional Expressions">
-  <div class="simp-intro"><div><div class="eyebrow">FRACTIONS · FACTORS · COMMON DENOMINATORS</div><h1 id="simp-heading" tabindex="-1">Simplifying Fractional Expressions</h1><p>Factorise when needed, make equivalent fractions, then combine and simplify.</p></div><div class="mission-pager" id="simp-pager" role="group" aria-label="Question navigation"><button id="simp-next" class="primary">Next question →</button></div></div>
+  <div class="simp-intro"><div><div class="eyebrow">FRACTIONS · FACTORS · COMMON DENOMINATORS</div><h1 id="simp-heading" tabindex="-1">Simplifying Fractional Expressions</h1><p>Factorise when needed, make equivalent fractions, then combine and simplify.</p></div></div>
   <div class="simp-layout"><aside class="settings card"><div class="section-title">Difficulty</div><div id="simp-levels" class="simp-levels"></div><div class="rule-card" id="simp-remember"><strong>Remember</strong><p>Multiply above and below by the same factor.</p></div></aside>
   <div class="simp-card card"><div class="mission-question-head"><div><div class="section-title">Original expression</div><span class="mission-question-count" id="simp-count"></span></div><button id="simp-restart" class="secondary">↻ Restart question</button></div><div id="simp-question" class="simp-question working-math"></div><h2 id="simp-instructions"></h2><div id="simp-steps"></div><p id="simp-error" class="simp-error hidden" role="alert"></p></div></div>
+  <div class="mission-pager mission-pager-bottom" id="simp-pager" role="group" aria-label="Question navigation"><button id="simp-next" class="primary">Next question →</button></div>
 </section>
 <section id="subject-main" class="subject-main hidden" aria-label="Making x the Subject">
   <div class="simp-intro"><div><div class="eyebrow">FORMULAS · REARRANGEMENT · REASONING</div><h1 id="subject-heading" tabindex="-1">Making <i>x</i> the Subject</h1><p>Keep the other letters as constants. Rearrange the formula one valid step at a time.</p></div></div>
@@ -994,7 +1001,7 @@ function mathTokensFromSource(source){
         ]);
       }
     }
-    if(/[=+\-*×÷]/.test(ch)&&!(i>0&&text[i-1]==='^'))start=i+1;
+    if(/[=+\-*×÷±]/.test(ch)&&!(i>0&&text[i-1]==='^'))start=i+1;
   }
   let tokens=[],cursor=0;depth=0;
   for(let i=0;i<text.length;i++){
@@ -1033,7 +1040,7 @@ function mathTokensFromSource(source){
 
 function findMathToken(id,tokens=mathTree,ancestors=[]){for(let i=0;i<tokens.length;i++){let t=tokens[i];if(t.id===id)return {token:t,index:i,list:tokens,ancestors};if(t.kind==='fraction')for(let slot of ['numerator','denominator']){let found=findMathToken(id,t[slot],[...ancestors,{fraction:t,slot,list:tokens,index:i}]);if(found)return found}if(t.kind==='root')for(let slot of ['degree','radicand']){if(!t[slot])continue;let found=findMathToken(id,t[slot],[...ancestors,{radical:t,slot,list:tokens,index:i}]);if(found)return found}if(t.kind==='power'){let found=findMathToken(id,t.exponent,[...ancestors,{power:t,slot:'exponent',list:tokens,index:i}]);if(found)return found}}return null}
 function mathLeaves(tokens=mathTree){return tokens.flatMap(t=>t.kind==='text'?[t]:t.kind==='root'?[...(t.degree?mathLeaves(t.degree):[]),...mathLeaves(t.radicand)]:t.kind==='power'?mathLeaves(t.exponent):[...mathLeaves(t.numerator),...mathLeaves(t.denominator)])}
-function mathTermStart(value,end){let depth=0;for(let i=end-1;i>=0;i--){let c=value[i];if(c===')')depth++;else if(c==='(')depth--;else if(!depth&&/[=+−×÷*/-]/.test(c)&&value[i-1]!=='^')return i+1}return 0}
+function mathTermStart(value,end){let depth=0;for(let i=end-1;i>=0;i--){let c=value[i];if(c===')')depth++;else if(c==='(')depth--;else if(!depth&&/[=+−×÷*/±-]/.test(c)&&value[i-1]!=='^')return i+1}return 0}
 function takeMathTerm(loc,start,end){
   const value=loc.token.value,begin=start===end?mathTermStart(value,start):start;
   let first=loc.index,prefix=value.slice(0,begin),selected=[newMathText(value.slice(begin,end))];
@@ -1252,6 +1259,28 @@ mount.insertExpansionNotation=kind=>{
   if(mathEditorHost!=='expansion-input')initialiseMathEditor(host.querySelector('[data-expansion-answer]').value,'expansion-input');
   insertMathNotation(kind);
 };
+function focusNextMathWorking(kind=mathEditorHost){
+  if(kind==='rational'){
+    const stage=simpStage();
+    if(stage==='factor'||stage==='multiply'){
+      const input=stage==='factor'?$('simp-factor-denominator'):lab.querySelector('[data-simp-factor]');
+      if(!input)return;
+      input.readOnly=!labKeyboardDevice;input.inputMode=labKeyboardDevice?'text':'none';
+      input.focus({preventScroll:true});input.setSelectionRange(0,0);labKeyboardOpen(input);
+    }else if(!simpIsDone())focusMathEditor();else return;
+  }else focusMathEditor();
+  const active=labKeyboardInput;
+  requestAnimationFrame(()=>{
+    if(!active?.isConnected||active!==labKeyboardInput)return;
+    const field=active.closest('.structured-math-editor,.simp-mini-frac,.simp-prefilled-frac')||active;
+    const rect=field.getBoundingClientRect();
+    const bottom=labKeyboard.hidden?(window.visualViewport?.height||innerHeight):labKeyboard.getBoundingClientRect().top;
+    if(rect.bottom>bottom-12)window.scrollBy({top:rect.bottom-bottom+12,behavior:'instant'});
+    else if(rect.top<12)window.scrollBy({top:rect.top-12,behavior:'instant'});
+    labKeyboardRefresh();
+  });
+}
+mount.focusNextExpansionWorking=()=>focusNextMathWorking('expansion-input');
 mount.expansionEditorSource=currentMathSource;
 mount.pasteExpansionSource=source=>pasteMathSource(source,'expansion-input');
 
@@ -1387,7 +1416,6 @@ function labKeyboardErase(){
 }
 function labKeyboardCheck(){
   const input=labKeyboardInput;
-  labKeyboardVisible(false);
   if(!input?.isConnected)return;
   if(input.id==='mm-expansion-answer'){host.querySelector('[data-expansion-form]')?.requestSubmit();return}
   if(input.matches('[data-simp-factor]')){$('simp-factor-check')?.click();return}
@@ -1435,7 +1463,7 @@ function labKeyboardRender(){
   for(const letter of 'wxyz')key(wxyz,letter,letter);
   for(const letter of 'abcd')key(abcd,letter,letter);
   key(notation,'(','(');key(notation,')',')');
-  key(notation,'fraction','fraction',2,'Insert fraction');
+  key(notation,'±','±',1,'Insert plus or minus');key(notation,'fraction','fraction',1,'Insert fraction');
   key(notation,'a²','square',1,'Insert square');key(notation,'aⁿ','power',1,'Insert exponent');
   key(notation,'√','root',1,'Insert square root');key(notation,'ⁿ√','nth-root',1,'Insert nth root');
   const numbers=panel('numbers');for(const n of '789456123')key(numbers,n,n);key(numbers,'0','0',3);
@@ -1448,7 +1476,7 @@ labKeyboard.addEventListener('pointerdown',event=>{if(event.target.closest('butt
 for(const root of [host,lab]){
   root.addEventListener('pointerdown',event=>{
     if(labKeyboardTarget(event.target)||event.target.closest?.('.structured-math-editor'))labPointerDown=true;
-    if(event.target.closest?.('.paste-above')){event.preventDefault();return;}
+    if(event.target.closest?.('.paste-above,.free-check,#subject-check,#simp-check,#simp-factor-check,[data-expansion-check],[data-simp-choice]')){event.preventDefault();return;}
     const input=event.target;
     if(!labKeyboardDevice&&!labKeyboardTarget(input)){
       const editor=input.closest?.('.structured-math-editor');
@@ -1508,7 +1536,7 @@ labMathReturn.addEventListener('pointerdown',e=>e.preventDefault());
 labMathReturn.onclick=()=>labSetDeviceMode(false);
 document.addEventListener('click',event=>{
   const path=event.composedPath();
-  const switchingMathCell=path.some(node=>labKeyboardTarget(node)||node?.matches?.('.structured-math-editor,[data-math-gap],.paste-above,.free-tools,.subject-tools,.simp-tools,.mm-expansion-symbols'));
+  const switchingMathCell=path.some(node=>labKeyboardTarget(node)||node?.matches?.('.structured-math-editor,[data-math-gap],.paste-above,.free-tools,.subject-tools,.simp-tools,.mm-expansion-symbols,.free-check,#subject-check,#simp-check,#simp-factor-check,[data-expansion-check],[data-simp-choice]'));
   if(!labKeyboard.hidden&&!path.includes(labKeyboard)&&!path.includes(labMathReturn)&&!switchingMathCell)labKeyboardVisible(false);
 });
 window.addEventListener('scroll',labKeyboardScheduleCaret,{passive:true});window.addEventListener('resize',labKeyboardScheduleCaret);
@@ -1581,7 +1609,7 @@ function checkFreeWorking(){
     freeDraft='';freeError='';pending=null;$('hint').classList.add('hidden');
     feedback('','Correct — this is an equivalent equation.','Your method keeps the same valid answers. Continue with your next line of working.');
     render();
-    if(p.answerWritten)complete();else focusMathEditor();
+    if(p.answerWritten)complete();else focusNextMathWorking();
   }catch(e){
     freeError=e.message;
     feedback('error','Check this step.',e.message);
@@ -1717,7 +1745,7 @@ function cleanInputs(){freeDraft='';freeError='';for(let side of ['left','right'
 function start(l,r,custom=false){let ld=parseDetail(l),rd=parseDetail(r),rules=[...ld.rules,...rd.rules],answers=solveEquation(ld.value,rd.value,rules);if(!answers.length)throw Error('Choose an equation with at least one real solution.');if(answers.length>2)throw Error('Use an equation with at most two answers.');restrictions=rules;expected=answers;initial={left:ld.value,right:rd.value,leftText:l,rightText:r,note:'Starting equation',hasSquare:/\^2|²/.test(l+r),hasRoot:/sqrt|√/.test(l+r)};steps=[initial];pending=null;counted=false;isCustom=custom;cleanInputs();resetOperators();feedback('','A balanced beginning.',mode==='auto'?'Choose an operation and a value on either side to take your first step.':'Choose matching operations for both sides. Then type the next line yourself.');if(isFreeWorking())feedback('','Choose your own method.',family==='whole'?'Enter your next complete equation and press Check.':'Simplify the fractions, combine them, or clear the denominators. Enter your next equation and press Check.');render();if(isolated(initial.left,initial.right)&&!(missionTotal&&family==='fraction'))complete()}
 function rand(a,b){return a+Math.floor(Math.random()*(b-a+1))}
 function newQuestion(){difficulty=Math.min(4,Math.max(1,difficulty));question++;if(difficulty===4){let key=family==='fraction'?'linearDenominators':'squares',b=advanced[key];start(...b[(question-1)%b.length]);return}if(difficulty===1){let b=banks[family];start(...b[(question-1)%b.length]);return}let x=rand(-5,9),a=rand(2,6),b=rand(1,8),d=rand(2,5);if(family==='whole'){if(difficulty===2)start(a+'(x - '+b+')',String(a*(x-b)));else{let c=rand(1,a-1);start(a+'x - '+b,c+'x + '+((a-c)*x-b))}}else if(difficulty===2)start('(x + '+b+')/'+d,String(new Q(x+b,d).str()));else{let den=rand(2,4);start('(x + '+b+')/'+d,'x/'+(d*den)+' + '+new Q(x*(den-1)+b*den,d*den).str())}}
-function complete(){if(!finalValid()){feedback('error','Check the answers in the original equation.','These values do not give the complete valid solution set. Squaring can add an extra answer, and a denominator must never be zero. Use Undo to review your steps.');render();return}if(!counted){solved++;counted=true;reportSolved?.(expected[0].str());}feedback('success',expected.length===2?'You found both solutions!':'You solved it. Nicely balanced!','x = '+expected.map(v=>v.str()).join(' or ')+'. '+(initial.hasRoot?'Checked in the original equation after squaring.':restrictions.length?'Checked against the original equation and its restrictions.':'Checked in the original equation.')+'');render()}
+function complete(){if(!finalValid()){feedback('error','Check the answers in the original equation.','These values do not give the complete valid solution set. Squaring can add an extra answer, and a denominator must never be zero. Use Undo to review your steps.');render();return}labKeyboardVisible(false);if(!counted){solved++;counted=true;reportSolved?.(expected[0].str());}feedback('success',expected.length===2?'You found both solutions!':'You solved it. Nicely balanced!','x = '+expected.map(v=>v.str()).join(' or ')+'. '+(initial.hasRoot?'Checked in the original equation after squaring.':restrictions.length?'Checked against the original equation and its restrictions.':'Checked in the original equation.')+'');render()}
 function commit(left,right,leftText,rightText){let p=pending.left,note=p.op==='root'?'Square roots of both sides; keep both roots':p.op==='square'?'Square both sides; check answers':SYMBOL[p.op]+' ('+valueText(p.value)+') on both sides';steps.push({left,right,leftText,rightText,note});pending=null;cleanInputs();feedback('','Correct — matching operations.',mode==='auto'?'What will help you isolate x next?':'Your working is correct. Choose your next operation.');render();if(isolated(left,right))complete()}
 function apply(side){try{let detail=parseDetail($(side+'-value').value),value=detail.value,op=selectedOp,other=side==='left'?'right':'left';if(detail.rules.some(rule=>expected.some(x=>!permitted(x,[rule]))))throw Error('That expression is undefined at a valid answer. Choose a value that respects the original restrictions.');if(((op==='+'||op==='-')&&vzero(value))||((op==='*'||op==='/')&&veq(value,vc(1))))throw Error('That leaves the equation unchanged. Choose a step that helps isolate x.');let result=operate(current()[side],op,value,restrictions);if(!pending)pending={};pending[side]={value,op,result};$('hint').classList.add('hidden');if(pending.left&&pending.right&&pending.left.op===pending.right.op&&same(pending.left.value,pending.right.value))afterPair();else{let mismatch=!!pending[other];feedback('warn',mismatch?'The two sides do not match yet.':'Not balanced yet — change the other side too.',mismatch?'Update the '+other+'-hand side with the same operation and value, or correct this side again.':'You applied '+SYMBOL[op]+' ('+valueText(value)+') to the '+side+'-hand side only. Apply the same to the '+other+'-hand side.');render();if(!touchWorking())$(other+'-value').focus({preventScroll:true})}}catch(e){feedback('error','Check your operation.',e.message)}}
 function afterPair(){if(mode==='auto'){
@@ -1984,7 +2012,7 @@ function simpPasteSource(){
   }).join(' '+q.op+' ');
 }
 function simpStage(){if(!simpPath)return 'choose';if(simpPath==='yes'&&!simpLines.length)return 'factor';if(!simpLines.some(line=>line.kind==='multiply'))return 'multiply';return simpLines.some(line=>line.kind==='expression')?'combine':'rewrite'}
-function simpSelect(answer){let correct=!!simpQuestion.factored;if((answer==='yes')!==correct){simpError=correct?'Yes. Factorise the '+(simpQuestion.factorIndex?'second':'first')+' denominator before finding a common denominator.':'No further factorisation is needed for the common denominator here.';simpRender();return}simpPath=answer;simpError='';simpRender()}
+function simpSelect(answer){let correct=!!simpQuestion.factored;if((answer==='yes')!==correct){simpError=correct?'Yes. Factorise the '+(simpQuestion.factorIndex?'second':'first')+' denominator before finding a common denominator.':'No further factorisation is needed for the common denominator here.';simpRender();return}simpPath=answer;simpError='';simpRender();focusNextMathWorking('rational')}
 function simpAst(source){return parseDetail(source).ast}
 function simpParts(ast){let n=ast.kind==='group'?ast.left:ast;if(n.kind==='+'||n.kind==='-')return [n.left.kind==='group'?n.left.left:n.left,n.right.kind==='group'?n.right.left:n.right];return [n]}
 function simpFactorTree(n){return n.kind==='*'||n.kind==='implicit'||n.kind==='group'&&simpFactorTree(n.left)}
@@ -1997,7 +2025,7 @@ function simpEquivalent(source){
   return parseDetail(source);
 }
 function simpCheckFactors(){try{let q=simpQuestion;for(let i=0;i<2;i++){let target=q.multipliers[i];if(target==='1')continue;let a=simpFactors[i*2].trim(),b=simpFactors[i*2+1].trim();if(!a||!b)throw Error('Enter the factor above and below the fraction line.');if(!same(parse(a),parse(b))||!same(parse(a),parse(target)))throw Error('Multiply the numerator and denominator by the same missing factor.');}
-  simpLines.push({kind:'multiply',factors:simpFactors.slice()});simpError='';simpFactors=['','','',''];simpRender();
+  simpLines.push({kind:'multiply',factors:simpFactors.slice()});simpError='';simpFactors=['','','',''];simpRender();focusNextMathWorking('rational');
 }catch(e){simpShowError(e)}}
 function simpCheck(){try{let stage=simpStage(),q=simpQuestion,source=simpDraft.trim(),factor;
   if(stage==='factor'){
@@ -2022,6 +2050,7 @@ function simpCheck(){try{let stage=simpStage(),q=simpQuestion,source=simpDraft.t
   }
   if(stage==='combine'&&!singleFraction(detail.ast)&&!mount.checkFractionExpression(source,q.data).simplified)throw Error('Combine the terms into one fraction. Use brackets when subtracting numerators.');
   simpLines.push({kind:stage==='factor'?'factor':'expression',text:source,factor});simpDraft='';simpError='';simpRender();
+  if(!simpIsDone())focusNextMathWorking('rational');else labKeyboardVisible(false);
   if(simpIsDone()&&!simpReported){simpReported=true;simpSaveState();simpSolved?.(q.data.x);}
 }catch(e){simpShowError(e);if(simpStage()==='factor')$('simp-factor-denominator').focus();else focusMathEditor();}}
 function simpEdit(index){if(simpBusy)return;let line=simpLines[index];simpLines=simpLines.slice(0,index);if(line.kind==='multiply')simpFactors=line.factors.slice();else simpDraft=line.factor??line.text;simpError='';simpRender()}
@@ -2149,7 +2178,7 @@ function subjectCheckLine(text,samples=subjectSamples()){
   if(final&&redundantOperation(text))throw Error('This answer is equivalent but unsimplified. Remove the zero term or operation by 1.');
   return final;
 }
-function subjectCheck(){try{if(incompleteMath(mathTree))throw Error('Type an expression inside every square root and complete each fraction.');let final=subjectCheckLine(subjectDraft);subjectRows.push(subjectDraft.trim());subjectDraft='';subjectError='';subjectDone=final;if(final)subjectSolved++;subjectRender();if(final)reportSubject(subjectRows.at(-1));else focusMathEditor()}catch(e){subjectError=e.message;if($('subject-error')){$('subject-error').textContent=subjectError;$('subject-error').classList.remove('hidden');$('subject-input').setAttribute('aria-invalid','true')}}}
+function subjectCheck(){try{if(incompleteMath(mathTree))throw Error('Type an expression inside every square root and complete each fraction.');let final=subjectCheckLine(subjectDraft);subjectRows.push(subjectDraft.trim());subjectDraft='';subjectError='';subjectDone=final;if(final)subjectSolved++;subjectRender();if(final){labKeyboardVisible(false);reportSubject(subjectRows.at(-1));}else focusNextMathWorking()}catch(e){subjectError=e.message;if($('subject-error')){$('subject-error').textContent=subjectError;$('subject-error').classList.remove('hidden');$('subject-input').setAttribute('aria-invalid','true')}}}
 function subjectEdit(index){subjectDraft=subjectRows[index];subjectRows=subjectRows.slice(0,index);if(subjectDone)subjectSolved--;subjectDone=false;subjectError='';subjectRender();focusMathEditor()}
 function subjectAst(text){let s=String(text).replace(/[−–]/g,'-').replace(/²/g,'^2').replace(/√/g,'sqrt').replace(/×/g,'*').replace(/÷/g,'/').replace(/\s+/g,'');let tok=s.match(/sqrt|\d+(?:\.\d+)?|[a-dxy()+\-*/^]/g);if(!tok||tok.join('')!==s)throw Error('Incomplete');let i=0;
   function expr(){let n=term();while(tok[i]==='+'||tok[i]==='-'){let op=tok[i++],r=term();n={op,left:n,right:r}}return n}
@@ -2349,6 +2378,11 @@ mount.setMissionBusy=(busy,last)=>{
      'expand-single':'Single bracket','expand-double':'Two brackets','expand-square':'Squared bracket',
     'rational-1':'Level 1','rational-2':'Level 2','rational-3':'Level 3','rational-4':'Level 4','rational-5':'Level 5','subject-1':'Level 1','subject-2':'Level 2','subject-3':'Level 3','subject-4':'Level 4','subject-5':'Level 5','subject-6':'Level 6','subject-7':'Level 7'};
   const expressionType=kind=>kind==='expand'||kind==='rational';
+  const isIndices=kind=>kind?.startsWith('indices-');
+  const indicesCore=window.AlgebraTownIndices,indicesCatalog=window.AlgebraTownIndicesCatalog;
+  const indicesMount=pick('indices-lab'),indices=window.createTownIndices(indicesMount);
+  const indicesQuestion=q=>{const entry=indicesCatalog.find(v=>v.eq===q.eq&&v.type===q.type);if(!entry)throw Error('Choose a generated Indices question.');return entry;};
+  for(let i=0;i<9;i++)names['indices-'+(i+1)]=indicesCore.titles[i];
   const isSubject=kind=>kind?.startsWith('subject-');
   const modeFamilies=['whole','fraction','subject'];
   const isRational=kind=>kind?.startsWith('rational-');
@@ -2472,7 +2506,7 @@ mount.setMissionBusy=(busy,last)=>{
     return {compact,answer:coeffs.den===1n?coeffs.terms.reverse().join(','):null,simplified};
   }
   const family=()=>pick('family').value;
-  const defaultTitle={whole:'Solve equations without fractions',fraction:'Solve fractional equations',expand:'Expand and simplify brackets',rational:'Simplifying Fractional Expression',subject:'Making x the Subject'};
+  const defaultTitle={whole:'Solve equations without fractions',fraction:'Solve fractional equations',expand:'Expand and simplify brackets',rational:'Simplifying Fractional Expression',subject:'Making x the Subject',indices:'Indices'};
   function setFamily(kind){
     pick('family').value=kind;
     pick('types-whole').hidden=kind!=='whole';
@@ -2480,10 +2514,12 @@ mount.setMissionBusy=(busy,last)=>{
     pick('types-expand').hidden=kind!=='expand';
     pick('types-rational').hidden=kind!=='rational';
     pick('types-subject').hidden=kind!=='subject';
+    pick('types-indices').hidden=kind!=='indices';
     pick('mode-field').hidden=!modeFamilies.includes(kind);
-    pick('equation-family').hidden=expressionType(kind)||kind==='subject';
+    pick('equation-family').hidden=expressionType(kind)||kind==='subject'||kind==='indices';
     pick('review-help').textContent=expressionType(kind)?'Edit a question to enter your own expression. The simplified answer appears below it.':'Edit an equation to type your own. Equation Lab calculates the answer for you.';
     if(kind==='subject')pick('review-help').textContent='Choose levels, then generate formulas from Equation Lab. Use Replace to swap an individual formula.';
+    if(kind==='indices')pick('review-help').textContent='Select index laws, then generate questions. Use Replace to change a question before publishing. Mixed practice starts with multiplication of two algebraic fractions.';
     const label=expressionType(kind)?'Expression':'Equation';
     pick('question-label').textContent=label;
     pick('question-preview-label').textContent=label+' preview';
@@ -2502,6 +2538,7 @@ mount.setMissionBusy=(busy,last)=>{
     return {eq,type,x,display};
   }
   function questionFromInput(){
+    if(family()==='indices')throw Error('Use Replace to choose another generated Indices question.');
     const source=pick('question-input').value;
     if(family()==='expand')return expansionQuestion(source);
     if(family()!=='rational')return lab.validateMissionEquation(source,family());
@@ -2578,6 +2615,7 @@ mount.setMissionBusy=(busy,last)=>{
     }
   };
   function make(type) {
+    if(isIndices(type)){const pool=indicesCatalog.filter(q=>q.type===type);const index=rows.filter(q=>q.type===type).length;const available=pool.filter(q=>!rows.some(r=>r.eq===q.eq));return {...(index===0||type==='indices-9'?available[0]:available[rand(0,available.length-1)])};}
     if(isSubject(type)){
       const options=lab.subjectQuestions(type),q=options[rand(0,options.length-1)];
       return {type:q.type,eq:q.eq};
@@ -2623,6 +2661,7 @@ mount.setMissionBusy=(busy,last)=>{
   const chosen = () => activeTypes().filter(e=>e.checked).map(e=>e.value);
   const mix = () => family()+'/'+chosen().join(',') + '/' + pick('count').value;
   function unique(type) {
+    if(isIndices(type))return make(type);
     if(isSubject(type)){
       const available=lab.subjectQuestions(type).filter(q=>!rows.some(r=>r.eq===q.eq));
       if(!available.length)return null;
@@ -2641,10 +2680,12 @@ mount.setMissionBusy=(busy,last)=>{
       const li = document.createElement('li'), data = document.createElement('div');
       const q = document.createElement('span'), meta = document.createElement('small');
       q.className='question-text';
-      if(isSubject(r.type))q.innerHTML=(i+1)+'. &nbsp;'+lab.formatSubjectQuestion(r.eq);
+      if(isIndices(r.type))q.innerHTML=(i+1)+'. &nbsp;'+indicesCore.texMath(indicesQuestion(r).tex);
+      else if(isSubject(r.type))q.innerHTML=(i+1)+'. &nbsp;'+lab.formatSubjectQuestion(r.eq);
       else if(r.eq.includes('/'))q.innerHTML=(i+1)+'. &nbsp;'+(isRational(r.type)?lab.formatMissionExpression(r.eq):lab.formatMissionEquation(r.eq));
       else q.textContent=(i+1)+'.  '+(r.type.startsWith('expand-')?displayExpansion(r.eq):r.eq);
-      if(isSubject(r.type)){
+      if(isIndices(r.type))meta.textContent=names[r.type];
+      else if(isSubject(r.type)){
         const formula=lab.subjectQuestionInfo(r.type,r.eq);
         meta.textContent=names[r.type];
         if(formula){meta.append(' · ',Object.assign(document.createElement('span'),{innerHTML:lab.formatSubjectFormula(formula.steps.at(-1)[1])}));}
@@ -2654,7 +2695,7 @@ mount.setMissionBusy=(busy,last)=>{
       btn.addEventListener('click',()=>{const replacement=unique(r.type);if(!replacement){message('All formulas for this level are already in the mission.',true);return;}rows[i]=replacement;review();status('Draft · Question '+(i+1)+' replaced');pick('list').children[i].querySelector('button:last-child').focus();});
       const edit=document.createElement('button');
       edit.type='button';edit.textContent='Edit';edit.setAttribute('aria-label','Edit question '+(i+1));edit.onclick=()=>editEquation(i);
-      const actions=document.createElement('div');actions.className='row';if(!isSubject(r.type))actions.append(edit);actions.append(btn);
+      const actions=document.createElement('div');actions.className='row';if(!isSubject(r.type)&&!isIndices(r.type))actions.append(edit);actions.append(btn);
       li.append(data,actions);list.append(li);
     });
     pick('total').textContent=rows.length+' questions';
@@ -2668,7 +2709,7 @@ mount.setMissionBusy=(busy,last)=>{
     rows.sort((a,b)=>Object.keys(names).indexOf(a.type)-Object.keys(names).indexOf(b.type));
     lastMix=mix();message('');review();status('Draft · Questions generated');
   }
-  function show(name){if(name!=='preview')lab.closeMathKeyboard();views.forEach(v=>v.hidden=v.dataset.view!==name);}
+  function show(name){if(name!=='preview'){lab.closeMathKeyboard();indices.deactivate();indicesMount.hidden=true;}views.forEach(v=>v.hidden=v.dataset.view!==name);}
   const releaseInstant=()=>pick('release').value ? new Date(pick('release').value+'+08:00') : null;
   function ready(previewOnly=false){
     if(lastMix!==mix()){show('setup');message('Generate questions to apply your new settings.',true);return false;}
@@ -2691,7 +2732,7 @@ mount.setMissionBusy=(busy,last)=>{
   }
   const expansionWork=new Map(), previousButton=pick('prev');
   function preview(){
-    lab.closeMathKeyboard();
+    lab.closeMathKeyboard();indices.deactivate();indicesMount.hidden=true;
     const questions=playing?.questions||rows;
     pick('preview-title').textContent=playing?.title||pick('title').value;
     previousButton.disabled=index===0;
@@ -2700,27 +2741,33 @@ mount.setMissionBusy=(busy,last)=>{
     const token=++playToken, i=index;
     const question=questions[i], subject=isSubject(question.type), rational=isRational(question.type), expand=rational||Boolean(expansionExamples[question.type]);
     const hints=playing?.hints??pick('hints').checked;
-    const kind=subject?'subject':rational?'rational':expand?'expand':'solve';
-    const focusQuestion=()=>kind==='expand'?pick('expansion-heading').focus():lab.focusMissionQuestion(kind);
+    const kind=isIndices(question.type)?'indices':subject?'subject':rational?'rational':expand?'expand':'solve';
+    const focusQuestion=()=>kind==='indices'?indices.focusQuestion():kind==='expand'?pick('expansion-heading').focus():lab.focusMissionQuestion(kind);
     const stepQuestion=step=>{
       if(saving||index+step<0||index+step>=questions.length)return;
       index+=step;preview();
       // Navigate to the start of the new question, including when the pager is below the working.
-      const type=questions[index].type, newKind=isSubject(type)?'subject':isRational(type)?'rational':expansionExamples[type]?'expand':'solve';
+      const type=questions[index].type, newKind=isIndices(type)?'indices':isSubject(type)?'subject':isRational(type)?'rational':expansionExamples[type]?'expand':'solve';
       if(kind===newKind)focusQuestion();
+      else if(newKind==='indices')indices.focusQuestion();
       else if(newKind==='expand')pick('expansion-heading').focus();
       else lab.focusMissionQuestion(newKind);
     };
     const next=()=>stepQuestion(1);
     previousButton.onclick=()=>stepQuestion(-1);
-    if(kind==='expand'){
+    if(kind==='indices')indices.placePrevious(previousButton);
+    else if(kind==='expand'){
       const pager=pick('expansion-pager');
       if(previousButton.parentElement!==pager)pager.append(previousButton);
     }else lab.placeMissionPrevious(kind,previousButton);
     previousButton.hidden=false;
     const workingMode=playing?(playing.mode||'unguided'):pick('working-mode').value;
-    lab.hidden=expand&&!rational;
+    lab.hidden=kind==='indices'||expand&&!rational;
     pick('expansion-practice').hidden=!expand||rational;
+    if(kind==='indices'){
+      pick('expansion-practice').hidden=true;indicesMount.hidden=false;
+      indices.open(indicesQuestion(question),i+1,questions.length,hints,next,playing?answer=>submitAnswer(i,answer,token,questions.length,'indices'):null,'indices:'+ (playing?.progressOwner||'preview')+':'+(playing?.id||storageKey)+':'+i+':'+question.eq,Boolean(playing?.solved.includes(i)));return;
+    }
     if(subject){
       lab.openSubjectMission(question,i+1,questions.length,hints,next,playing?answer=>submitAnswer(i,answer,token,questions.length,'subject'):null,workingMode);
       return;
@@ -2865,6 +2912,7 @@ mount.setMissionBusy=(busy,last)=>{
         work.done=line.simplified;
         clearEditor();renderSteps();
         if(work.done){
+          lab.closeMathKeyboard();
           statusText(finalText(),'correct');
           if(playing)await submitAnswer(i,line.answer,token,questions.length,true);
           else if(!nextButton.disabled)nextButton.focus();
@@ -2872,7 +2920,7 @@ mount.setMissionBusy=(busy,last)=>{
         }else{
           const stillBracketed=line.compact.replace(/\([+-]?\d+\/[+-]?\d+\)/g,'').includes('(');
           statusText('Correct step. '+(stillBracketed?'Keep expanding the brackets.':line.compact.includes('/')?'Simplify the fractions and collect like terms to finish.':'Collect the like terms to finish.'),'correct');
-          lab.focusExpansionEditor();
+          lab.focusNextExpansionWorking();
         }
       }catch(error){
         statusText(error.message,'error');
@@ -2884,7 +2932,8 @@ mount.setMissionBusy=(busy,last)=>{
     if(saving||token!==playToken)return;
     saving=true;
     pick('retry').hidden=true;
-    if(expand==='subject')lab.setSubjectMissionBusy(true);
+    if(expand==='indices')indices.setBusy(true,i===total-1);
+    else if(expand==='subject')lab.setSubjectMissionBusy(true);
     else if(expand==='rational')lab.setFractionMissionBusy(true);
     else if(expand){pick('expansion-answer').disabled=true;pick('expansion-next').disabled=true;pick('expansion-restart').disabled=true;}
     else lab.setMissionBusy(true,i===total-1);
@@ -2917,7 +2966,8 @@ mount.setMissionBusy=(busy,last)=>{
         saving=false;
         previousButton.disabled=i===0;
         pick('back').disabled=false;
-        if(expand==='subject'){
+        if(expand==='indices'){indices.setBusy(false,i===total-1);}
+        else if(expand==='subject'){
           lab.setSubjectMissionBusy(false);
           if(!finished&&!pick('retry').hidden)pick('retry').focus();
         }else if(expand==='rational'){
@@ -2970,6 +3020,7 @@ mount.setMissionBusy=(busy,last)=>{
   };
   pick('publish').onclick=()=>{if(publish&&ready())publish(draft(),pick('publish'));};
   root.missionBuilder={
+    closeEditors(){indices.deactivate();},
     draftKey(key,initialFamily='whole'){
       if(storageKey===key)return;
       if(storageKey){
@@ -2991,7 +3042,7 @@ mount.setMissionBusy=(busy,last)=>{
         pick('title').value=d.title;pick('coins').value=d.coins;pick('hints').checked=d.hints;pick('release').value=d.release||'';
         pick('count').value=d.count||d.questions.length;
         pick('working-mode').value=d.mode==='guided'?'guided':'unguided';
-        setFamily((expressionType(initialFamily)||initialFamily==='subject')?initialFamily:d.family==='fraction'?'fraction':'whole');
+        setFamily((expressionType(initialFamily)||initialFamily==='subject'||initialFamily==='indices')?initialFamily:d.family==='fraction'?'fraction':'whole');
         activeTypes().forEach(el=>el.checked=d.selected.includes(el.value));
         rows=d.questions;lastMix=d.lastMix??mix();review();
         this.savedClass=d.className;
@@ -3019,7 +3070,7 @@ mount.setMissionBusy=(busy,last)=>{
       pick('coins').value=m.coins;pick('hints').checked=m.hints;pick('release').value='';
       pick('count').value=m.questions.length;
       pick('working-mode').value=m.mode==='guided'?'guided':'unguided';
-      setFamily(m.questions.some(r=>isSubject(r.type))?'subject':m.questions.some(r=>isRational(r.type))?'rational':m.questions.some(r=>r.type.startsWith('expand-'))?'expand':m.questions.some(r=>r.type.startsWith('fraction-'))?'fraction':'whole');
+      setFamily(m.questions.some(r=>isIndices(r.type))?'indices':m.questions.some(r=>isSubject(r.type))?'subject':m.questions.some(r=>isRational(r.type))?'rational':m.questions.some(r=>r.type.startsWith('expand-'))?'expand':m.questions.some(r=>r.type.startsWith('fraction-'))?'fraction':'whole');
       activeTypes().forEach(el=>el.checked=m.questions.some(r=>r.type===el.value));
       rows=m.questions.map(r=>({...r}));
       for(const [i,r] of rows.entries()){
@@ -3045,7 +3096,7 @@ mount.setMissionBusy=(busy,last)=>{
       show('preview');preview();
     },
     exit(){
-      lab.closeMathKeyboard();++playToken;playing=null;finished=null;finishButton.hidden=true;saving=false;pick('back').disabled=false;
+      lab.closeMathKeyboard();indices.deactivate();indicesMount.hidden=true;++playToken;playing=null;finished=null;finishButton.hidden=true;saving=false;pick('back').disabled=false;
       if(victory.open)victory.close();
       root.querySelector('header').hidden=false;
       root.querySelector('footer').hidden=false;
@@ -3059,5 +3110,5 @@ mount.setMissionBusy=(busy,last)=>{
 <script src="config.js"></script>
 <script src="vendor/supabase.js"></script>
 <script src="town-art.js?v=fantasy-costumes-1"></script>
-<script src="app.js?v=maths-keyboard-2"></script>
+<script src="app.js?v=indices-1"></script>
 </body></html>

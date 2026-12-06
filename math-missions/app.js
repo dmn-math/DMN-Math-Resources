@@ -471,10 +471,10 @@
     catch(error){ notice(error.message || 'Please try again.',true); }
     finally { control.disabled=false; }
   }
-  const editorTopics={expand:q('mm-topic-expand'),rational:q('mm-topic-rational'),subject:q('mm-topic-subject'),solve:q('mm-topic-solve')};
+  const editorTopics={indices:q('mm-topic-indices'),expand:q('mm-topic-expand'),rational:q('mm-topic-rational'),subject:q('mm-topic-subject'),solve:q('mm-topic-solve')};
   let teacherTopic=null, publishing=false;
   function view(role){
-    builder.querySelector('[data-equation-lab]')?.closeMathKeyboard?.();
+    builder.querySelector('[data-equation-lab]')?.closeMathKeyboard?.();builder.missionBuilder?.closeEditors?.();
     page.querySelectorAll('[data-mm-view]').forEach(node=>node.hidden=node.dataset.mmView!==role);
     if(role!=='teacher')q('mm-builder-park').append(builder);
     builder.hidden=role==='teacher'?!teacherTopic:role!=='demo'&&role!=='play';
@@ -922,7 +922,7 @@
       if(publishing)return;
       publishing=true;publishButton.disabled=true;
       try {
-        await rpc('mm_publish_mission',{
+        await rpc(draft.family==='indices'?'mm_publish_indices_mission':'mm_publish_mission',{
           p_class:draft.className,p_title:draft.title,p_coins:draft.coins,p_hints:draft.hints,
           p_questions:draft.questions,p_release_at:draft.releaseAt,p_mode:draft.mode
         });
@@ -1019,7 +1019,7 @@
       const actions=el('div','','mm-row mm-mission-actions');
       if(m.questions?.length)actions.append(button('Duplicate',()=>{
         if(publishing)return;
-        const topic=m.questions.some(question=>question.type?.startsWith('subject-'))?'subject':m.questions.some(question=>question.type?.startsWith('rational-'))?'rational':m.questions.some(question=>question.type?.startsWith('expand-'))?'expand':'solve';
+        const topic=m.questions.some(question=>question.type?.startsWith('indices-'))?'indices':m.questions.some(question=>question.type?.startsWith('subject-'))?'subject':m.questions.some(question=>question.type?.startsWith('rational-'))?'rational':m.questions.some(question=>question.type?.startsWith('expand-'))?'expand':'solve';
         teacherSection('missions');openTopic(topic);builder.missionBuilder.duplicate(m);
       }));
       if(m.questions?.length&&questSettingsLoaded){
@@ -1120,7 +1120,7 @@
   async function play(mission){
     const myRun=++run;
     view('play');builder.hidden=false;
-    builder.missionBuilder.play(mission,async (i,answer)=>{
+    builder.missionBuilder.play({...mission,progressOwner:user?.id||state.alias},async (i,answer)=>{
       if(mission.solved.includes(i))return {message:'Already saved. Keep practising!'};
       const result=mission.daily
         ?await rpc('mm_solve_daily_quest',{p_quest:mission.id,p_index:i,p_answer:answer})

@@ -468,3 +468,7 @@ body{max-width:960px;background-image:none;padding:clamp(12px,3vw,26px)}
 .math-token-shell:has(>input:not([readonly]))>input{caret-color:#20584d!important}
 
 .lab-math-return{position:fixed;bottom:16px;right:16px;z-index:10002;border:1px solid var(--line);border-radius:10px;padding:12px;background:var(--paper);color:var(--accent);font:600 14px system-ui}
+
+/* Match the other mission footers: Next, then Previous, below the full activity. */
+#dmn-mission-wireframe .mission-pager-bottom{display:grid;margin:12px 0 0 auto}
+#dmn-mission-wireframe .mission-pager-bottom .mission-previous{background:var(--paper)}
