@@ -355,14 +355,14 @@ function storedQuestion(item) {
 }
 
 const practiceParts=[
- ...Array.from({length:7},(_,i)=>({id:'indices-'+(i+1),type:'indices-'+(i+1),label:['Multiply powers','Divide powers','Power of a power','Power of a product','Power of a quotient','Zero indices','Negative indices'][i],forms:[1,2,1,1,1,4,3][i]})),
+ ...Array.from({length:7},(_,i)=>({id:'indices-'+(i+1),type:'indices-'+(i+1),label:['Multiply powers','Divide powers','Power of a power','Power of a product','Power of a quotient','Zero indices','Negative indices'][i],forms:[1,2,1,1,1,8,3][i]})),
  {id:'indices-unit',type:'indices-8',label:'Rational indices · ±1/n',forms:8},
  {id:'indices-general',type:'indices-8',label:'Rational indices · ±m/n',forms:8},
  {id:'indices-multiply',type:'indices-9',label:'Mixed · fraction × fraction',forms:1},
  {id:'indices-divide',type:'indices-9',label:'Mixed · fraction ÷ fraction',forms:3},
  {id:'indices-power-product',type:'indices-9',label:'Mixed · power × fraction',forms:1},
  {id:'indices-power',type:'indices-9',label:'Mixed · power of a fraction',forms:3},
- {id:'indices-zero-mixed',type:'indices-9',label:'Mixed · zero-index combinations',forms:4}
+ {id:'indices-zero-mixed',type:'indices-9',label:'Mixed · zero-index combinations',forms:8}
 ];
 const partInfo=id=>practiceParts.find(p=>p.id===id);
 const normaliseInput=source=>String(source).replace(/[\u200b\u200c\u200d\ufeff]/g,'').trim();
@@ -371,7 +371,7 @@ function instruction(q){return answerForm(q)==='radical'?'Rewrite the following 
 function generatedPartQuestion(part,variant,seed){
  const info=partInfo(part);
  if(!info||!Number.isInteger(variant)||variant<0||variant>1000000000||!Number.isInteger(seed)||seed<1||seed>2147483646)throw Error('Invalid Indices practice settings.');
- const form=variant%info.forms;
+ const form=variant%(['indices-6','indices-zero-mixed'].includes(part)?4:info.forms);
  let q;
  if(/^indices-[1-7]$/.test(part))q=generatedQuestion(part,form,seed);
  else if(part==='indices-multiply')q=generatedQuestion('indices-9',0,seed);
@@ -405,6 +405,19 @@ function generatedPartQuestion(part,variant,seed){
  }
  const {expected,ascii,...content}=q;
  return {...content,type:info.type,part,variant,seed,generator:3,answerForm:answerForm(q)};
+}
+// Version 3 stays frozen so previously published missions and daily quests regenerate identically.
+function expandedPartQuestion(part,variant,seed){
+ if(!['indices-6','indices-zero-mixed'].includes(part))return generatedPartQuestion(part,variant,seed);
+ const original=generatedPartQuestion(part,variant,seed),form=variant%8;
+ if(form<4)return {...original,generator:4,variant};
+ let state=seed;const draw=(lo,hi)=>{state=state*48271%2147483647;return lo+state%(hi-lo+1)};
+ const p=draw(2,8),r=draw(2,6),q=draw(1,4);draw(1,4);
+ const c=draw(2,9),d=draw(2,7);draw(2,7);draw(2,6);draw(2,6);draw(2,5);
+ const [v,w,z]=[['x','y','z'],['y','z','x'],['z','x','y'],['a','b','c'],['b','c','a'],['c','a','b']][draw(0,5)];
+ const expression=[`${c}*${v}^0*${w}/${z}^2`,`${c}*${v}^${p}*${w}^0/(${d}*${z}^${r})`,`(${c}*${v}*${w}/${z})^0*(${d}*${w}^${p}/(${c}*${z}^${r}))`,`(${c}*${v}^0*${w}^${q})/(${d}*${w}^${q})`][form-4];
+ const {expected,ascii,...content}=storedQuestion({type:original.type,eq:expression});
+ return {...content,type:original.type,part,variant,seed,generator:4,answerForm:'index'};
 }
 function questionPart(q){
  if(partInfo(q.part))return q.part;
@@ -498,5 +511,5 @@ function asciiMath(source,compactProducts=false){
  return '<math xmlns="http://www.w3.org/1998/Math/MathML">'+show(readShape(source))+'</math>';
 }
 
-global.AlgebraTownIndices={practiceParts,partInfo,generatedPartQuestion,questionPart,normaliseInput,answerForm,instruction,parse,eq,generate,generatedQuestion,storedQuestion,texMath,answerTex,signature,check,finalIssue,asciiMath,titles:["Law 1 · Multiply powers", "Law 2 · Divide powers", "Law 3 · Power of a power", "Law 4 · Power of a product", "Law 5 · Power of a quotient", "Zero indices", "Negative indices", "Rational indices", "Mixed practice"]};
+global.AlgebraTownIndices={practiceParts,partInfo,generatedPartQuestion,expandedPartQuestion,questionPart,normaliseInput,answerForm,instruction,parse,eq,generate,generatedQuestion,storedQuestion,texMath,answerTex,signature,check,finalIssue,asciiMath,titles:["Law 1 · Multiply powers", "Law 2 · Divide powers", "Law 3 · Power of a power", "Law 4 · Power of a product", "Law 5 · Power of a quotient", "Zero indices", "Negative indices", "Rational indices", "Mixed practice"]};
 })(typeof window==='undefined'?globalThis:window);

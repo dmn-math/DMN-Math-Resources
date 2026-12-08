@@ -2385,8 +2385,8 @@ mount.setMissionBusy=(busy,last)=>{
   const indicesCore=window.AlgebraTownIndices,indicesCatalog=window.AlgebraTownIndicesCatalog;
   const indicesMount=pick('indices-lab'),indices=window.createTownIndices(indicesMount);
   const indicesQuestion=q=>{
-    if(q.generator===3){
-      const generated=indicesCore.generatedPartQuestion(q.part,q.variant,q.seed);
+    if(q.generator===3||q.generator===4){
+      const generated=indicesCore[q.generator===4?'expandedPartQuestion':'generatedPartQuestion'](q.part,q.variant,q.seed);
       if(generated.eq!==q.eq||generated.type!==q.type)throw Error('This Indices question does not match its generator.');
       return generated;
     }
@@ -2642,7 +2642,7 @@ mount.setMissionBusy=(busy,last)=>{
       const variant=variation??indicesVariants.get(part)??0;
       indicesVariants.set(part,variant+1);
       let question;
-      do{question=indicesCore.generatedPartQuestion(part,variant,rand(1,2147483646));}
+      do{question=indicesCore.expandedPartQuestion(part,variant,rand(1,2147483646));}
       while(rows.some(q=>q.eq===question.eq)||question.eq===lastIndicesQuestions.get(part));
       lastIndicesQuestions.set(part,question.eq);
       return question;
