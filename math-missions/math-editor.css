@@ -1,0 +1,25 @@
+/* Shared structured notation: fractions and roots reserve their full ink height. */
+:is(#free-input,#simp-input,#subject-input,#expansion-input).structured-math-editor{display:block;white-space:nowrap;line-height:1.5;overflow:auto}
+:is(#free-input,#simp-input,#subject-input,#expansion-input).structured-math-editor .math-token-shell{display:inline-flex;vertical-align:baseline;max-width:none}
+:is(#free-input,#simp-input,#subject-input,#expansion-input).structured-math-editor .math-token-ink{overflow:visible}
+:is(#free-input,#simp-input,#subject-input,#expansion-input).structured-math-editor .math-slot,:is(#free-input,#simp-input,#subject-input,#expansion-input).structured-math-editor .editing-group-content{display:block;white-space:nowrap;text-align:center;line-height:1.5;padding:.12em .1em;min-width:1.4em}
+:is(#free-input,#simp-input,#subject-input,#expansion-input).structured-math-editor .editing-fraction{display:inline-flex;flex-direction:column;vertical-align:middle;min-width:1.4em;max-width:none;font-size:.85em;line-height:1;margin:0 .1em}
+:is(#free-input,#simp-input,#subject-input,#expansion-input).structured-math-editor .editing-fraction>.math-slot{width:auto;max-width:none;min-width:1.4em}
+:is(#free-input,#simp-input,#subject-input,#expansion-input).structured-math-editor .numerator-slot{padding-bottom:.12em}
+:is(#free-input,#simp-input,#subject-input,#expansion-input).structured-math-editor .denominator-slot{padding-top:.12em}
+:is(#free-input,#simp-input,#subject-input,#expansion-input).structured-math-editor .editing-powered{display:inline-flex;align-items:baseline;vertical-align:baseline}
+:is(#free-input,#simp-input,#subject-input,#expansion-input).structured-math-editor .editing-base{display:inline-block;vertical-align:baseline}
+:is(#free-input,#simp-input,#subject-input,#expansion-input).structured-math-editor .editing-powered>.editing-power{display:inline-flex;align-self:auto;vertical-align:baseline;line-height:normal;font-size:.7em;margin:0;transform:translateY(-.6em)}
+:is(#free-input,#simp-input,#subject-input,#expansion-input).structured-math-editor .editing-group{display:inline-flex;vertical-align:middle;align-items:stretch}
+:is(#free-input,#simp-input,#subject-input,#expansion-input).structured-math-editor .math-bracket-side{display:inline-block;position:relative;align-self:stretch;width:.35em;min-height:1.3em;flex:none}
+:is(#free-input,#simp-input,#subject-input,#expansion-input).structured-math-editor .math-bracket-side svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+:is(#free-input,#simp-input,#subject-input,#expansion-input).structured-math-editor .math-bracket-side path{fill:none;stroke:currentColor;stroke-width:1.5;vector-effect:non-scaling-stroke}
+:is(#free-input,#simp-input,#subject-input,#expansion-input).structured-math-editor .editing-radical{display:inline-flex;align-items:stretch;vertical-align:middle;margin:0 .12em}
+:is(#free-input,#simp-input,#subject-input,#expansion-input).structured-math-editor .editing-radical>.root-sign{display:block;width:.8em;min-height:1.3em;flex:none;align-self:stretch}
+:is(#free-input,#simp-input,#subject-input,#expansion-input).structured-math-editor .editing-radicand{display:block;text-align:center;white-space:nowrap;line-height:1.5;min-width:1.4em;padding:.12em .1em 0}
+:is(#free-input,#simp-input,#subject-input,#expansion-input).structured-math-editor .math-required .math-token-ink:empty::before{content:'□';color:#81907e;font-style:normal}
+:is(#free-input,#simp-input,#subject-input,#expansion-input).structured-math-editor .math-token-input{max-width:none}
+:is(#free-input,#simp-input,#subject-input,#expansion-input).structured-math-editor .editing-root-degree{position:relative;right:auto;top:auto;align-self:flex-start;margin:0 -.3em 0 -.1em;transform:translate(.1em,-.14em);font-size:.55em}
+.written-math{font-family:Cambria,"Times New Roman",serif;white-space:nowrap;overflow:visible;line-height:1.5}
+.accepted-working,.simp-right>.working-math{padding-block:.3em;overflow-x:auto}
+:is(#free-input,#simp-input,#subject-input,#expansion-input).structured-math-editor .editing-power .math-token-input{padding:0 1px;line-height:1.15}

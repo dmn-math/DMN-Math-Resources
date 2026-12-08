@@ -6,6 +6,7 @@
 <link rel="icon" href="art/algebra-town-logo.svg?v=hut-1" type="image/svg+xml" sizes="any">
 <link rel="apple-touch-icon" href="art/algebra-town-icon.png?v=hut-1" sizes="180x180">
 <link rel="stylesheet" href="app.css?v=indices-1">
+<link rel="stylesheet" href="math-editor.css?v=shared-1" data-math-editor-style>
 <script src="subject-catalog.js?v=2"></script>
 <script src="indices-core.js?v=unit-notation-1"></script><script src="indices-catalog.js?v=1"></script><script src="indices-ui.js?v=structures-1"></script>
 </head><body><div id="missions-app">
@@ -746,6 +747,7 @@ main{display:block;max-width:none;margin:0;padding:0}
 @keyframes math-cell-blink{0%,49%{opacity:1}50%,100%{opacity:0}}
 .math-token-shell:has(>input:not([readonly]))>input{caret-color:#20584d!important}
 
+
 </style>
 <header><div class="brand"><div class="brand-icon" aria-hidden="true">=</div>Equation <span>Lab</span></div><div class="header-right"><span class="tag">THINK · BALANCE · SOLVE</span><button class="textbtn" id="help-btn">ⓘ How it works</button></div></header>
 <div class="intro"><div><div class="eyebrow">SMALL STEPS. BIG UNDERSTANDING.</div><h1>Keep it balanced.</h1><p>Two sides. One golden rule. Find your way to <i>x</i>.</p></div><div class="intro-note">Whatever you do to one side,<br>do to the other.</div></div>
@@ -834,6 +836,8 @@ main{display:block;max-width:none;margin:0;padding:0}
   const mount=host.querySelector('[data-equation-lab]');
   const lab=mount.attachShadow({mode:'open'});
   lab.append(host.querySelector('[data-equation-lab-template]').content.cloneNode(true));
+  const editorStyles=document.querySelector('[data-math-editor-style]').cloneNode();
+  editorStyles.addEventListener('load',()=>refreshSharedMathLayout());lab.append(editorStyles);
   let missionTotal=0, reportSolved=null;
 
   function lowercaseMathEntry(event){
@@ -936,9 +940,26 @@ const newMathText=value=>({kind:'text',id:'m'+(++mathTokenId),value:String(value
 const newMathFraction=(numerator=[newMathText('')],denominator=[newMathText('')])=>({kind:'fraction',id:'f'+(++mathTokenId),numerator,denominator});
 const newMathRoot=(radicand=[newMathText('')],degree=null)=>({kind:'root',id:'r'+(++mathTokenId),radicand,degree});
 const newMathPower=(exponent=[newMathText('')])=>({kind:'power',id:'p'+(++mathTokenId),exponent});
+const newMathGroup=(inside=[newMathText('')],closed=true)=>({kind:'group',id:'g'+(++mathTokenId),inside,closed});
+function normaliseMathTokens(tokens,focus){
+  const out=[];
+  for(const t of tokens){
+    for(const slot of t.kind==='fraction'?['numerator','denominator']:t.kind==='root'?['radicand','degree']:t.kind==='group'?['inside']:t.kind==='power'?['exponent']:[])if(t[slot])t[slot]=normaliseMathTokens(t[slot],focus);
+    if(t.kind==='text'&&out.at(-1)?.kind==='text'){
+      const previous=out.at(-1),prefix=previous.value.length;
+      if(focus?.id===t.id){focus.id=previous.id;focus.caret=prefix+(focus.caret??t.value.length);}
+      previous.value+=t.value;continue;
+    }
+    if(t.kind!=='text'&&out.at(-1)?.kind!=='text')out.push(newMathText(''));
+    out.push(t);
+  }
+  if(out.at(-1)?.kind!=='text')out.push(newMathText(''));
+  return out;
+}
 function serialiseMath(tokens){
   return tokens.map(t=>{
     if(t.kind==='text')return t.value;
+    if(t.kind==='group')return '('+serialiseMath(t.inside)+(t.closed?')':'');
     if(t.kind==='root'){
       const inside=serialiseMath(t.radicand),degree=t.degree&&serialiseMath(t.degree);
       return degree==='2'||!t.degree?'sqrt('+inside+')':'root('+inside+','+degree+')';
@@ -947,10 +968,21 @@ function serialiseMath(tokens){
       const exponent=serialiseMath(t.exponent).trim();
       return exponent==='2'?'^2':'^('+exponent+')';
     }
-    return '('+serialiseMath(t.numerator)+')/('+serialiseMath(t.denominator)+')';
+    return '(('+serialiseMath(t.numerator)+')/('+serialiseMath(t.denominator)+'))';
   }).join('');
 }
-function incompleteMath(tokens){return tokens.some(t=>t.kind==='root'?(!serialiseMath(t.radicand).trim()||incompleteMath(t.radicand)||t.degree&&(!serialiseMath(t.degree).trim()||incompleteMath(t.degree))):t.kind==='power'?(!serialiseMath(t.exponent).trim()||incompleteMath(t.exponent)):t.kind==='fraction'&&(!serialiseMath(t.numerator).trim()||!serialiseMath(t.denominator).trim()||incompleteMath(t.numerator)||incompleteMath(t.denominator)))}
+function mathStructureIssue(tokens){
+  for(const t of tokens){
+    if(t.kind==='group'&&!t.closed)return 'Close the bracket around the expression before checking.';
+    if(t.kind==='group'&&!serialiseMath(t.inside).trim())return 'Write an expression inside the brackets.';
+    if(t.kind==='fraction'&&(!serialiseMath(t.numerator).trim()||!serialiseMath(t.denominator).trim()))return 'Complete the fraction’s numerator and denominator.';
+    if(t.kind==='power'&&!serialiseMath(t.exponent).trim())return 'Enter an exponent or remove the empty power.';
+    if(t.kind==='root'&&(!serialiseMath(t.radicand).trim()||t.degree&&!serialiseMath(t.degree).trim()))return 'Complete the root expression and its index.';
+    for(const slot of t.kind==='group'?['inside']:t.kind==='fraction'?['numerator','denominator']:t.kind==='power'?['exponent']:t.kind==='root'?['radicand','degree']:[]){if(t[slot]){const issue=mathStructureIssue(t[slot]);if(issue)return issue;}}
+  }
+  return null;
+}
+const incompleteMath=tokens=>Boolean(mathStructureIssue(tokens));
 function matchingMathBracket(s,pos,direction){let depth=0;for(let i=pos;i>=0&&i<s.length;i+=direction){if(s[i]===(direction===1?'(':')'))depth++;else if(s[i]===(direction===1?')':'(')&&--depth===0)return i}return -1}
 function ungroupMath(s){return s[0]==='('&&matchingMathBracket(s,0,1)===s.length-1?s.slice(1,-1):s}
 function mathTokensFromSource(source){
@@ -1019,6 +1051,17 @@ function mathTokensFromSource(source){
       tokens.push(newMathText(text.slice(cursor,i)),newMathRoot(mathTokensFromSource(index<0?content:content.slice(0,index)),index<0?null:mathTokensFromSource(content.slice(index+1))));
       cursor=end+1;i=end;continue;
     }
+    if(!depth&&text[i]==='('){
+      const end=matchingMathBracket(text,i,1);
+      if(end>=0){
+        const content=text.slice(i+1,end),inside=mathTokensFromSource(content);
+        const first=content[0]==='('?matchingMathBracket(content,0,1):-1;
+        const fractionWrapper=first>=0&&content[first+1]==='/'&&content[first+2]==='('&&matchingMathBracket(content,first+2,1)===content.length-1;
+        const body=inside.filter(t=>t.kind!=='text'||t.value.trim());
+        tokens.push(newMathText(text.slice(cursor,i)),...(fractionWrapper&&body.length===1&&body[0].kind==='fraction'?body:[newMathGroup(inside)]));
+        cursor=end+1;i=end;continue;
+      }
+    }
     if(!depth&&(text[i]==='^'||text[i]==='²')){
       let exponent,end;
       if(text[i]==='²'){exponent='2';end=i+1;}
@@ -1038,8 +1081,8 @@ function mathTokensFromSource(source){
   return finish(tokens);
 }
 
-function findMathToken(id,tokens=mathTree,ancestors=[]){for(let i=0;i<tokens.length;i++){let t=tokens[i];if(t.id===id)return {token:t,index:i,list:tokens,ancestors};if(t.kind==='fraction')for(let slot of ['numerator','denominator']){let found=findMathToken(id,t[slot],[...ancestors,{fraction:t,slot,list:tokens,index:i}]);if(found)return found}if(t.kind==='root')for(let slot of ['degree','radicand']){if(!t[slot])continue;let found=findMathToken(id,t[slot],[...ancestors,{radical:t,slot,list:tokens,index:i}]);if(found)return found}if(t.kind==='power'){let found=findMathToken(id,t.exponent,[...ancestors,{power:t,slot:'exponent',list:tokens,index:i}]);if(found)return found}}return null}
-function mathLeaves(tokens=mathTree){return tokens.flatMap(t=>t.kind==='text'?[t]:t.kind==='root'?[...(t.degree?mathLeaves(t.degree):[]),...mathLeaves(t.radicand)]:t.kind==='power'?mathLeaves(t.exponent):[...mathLeaves(t.numerator),...mathLeaves(t.denominator)])}
+function findMathToken(id,tokens=mathTree,ancestors=[]){for(let i=0;i<tokens.length;i++){let t=tokens[i];if(t.id===id)return {token:t,index:i,list:tokens,ancestors};if(t.kind==='fraction')for(let slot of ['numerator','denominator']){let found=findMathToken(id,t[slot],[...ancestors,{fraction:t,slot,list:tokens,index:i}]);if(found)return found}if(t.kind==='root')for(let slot of ['degree','radicand']){if(!t[slot])continue;let found=findMathToken(id,t[slot],[...ancestors,{radical:t,slot,list:tokens,index:i}]);if(found)return found}if(t.kind==='group'){let found=findMathToken(id,t.inside,[...ancestors,{group:t,slot:'inside',list:tokens,index:i}]);if(found)return found}if(t.kind==='power'){let found=findMathToken(id,t.exponent,[...ancestors,{power:t,slot:'exponent',list:tokens,index:i}]);if(found)return found}}return null}
+function mathLeaves(tokens=mathTree){return tokens.flatMap(t=>t.kind==='text'?[t]:t.kind==='group'?mathLeaves(t.inside):t.kind==='root'?[...(t.degree?mathLeaves(t.degree):[]),...mathLeaves(t.radicand)]:t.kind==='power'?mathLeaves(t.exponent):[...mathLeaves(t.numerator),...mathLeaves(t.denominator)])}
 function mathTermStart(value,end){let depth=0;for(let i=end-1;i>=0;i--){let c=value[i];if(c===')')depth++;else if(c==='(')depth--;else if(!depth&&/[=+−×÷*/±-]/.test(c)&&value[i-1]!=='^')return i+1}return 0}
 function takeMathTerm(loc,start,end){
   const value=loc.token.value,begin=start===end?mathTermStart(value,start):start;
@@ -1067,7 +1110,7 @@ function insertMathPowerAt(id,start,end){
   let before=loc.token.value.slice(0,end),after=loc.token.value.slice(end);
   const previous=loc.list[loc.index-1];
   if((!before.trim()&&previous?.kind==='power')||/[²]$/.test(before))return null;
-  if(!/[a-z0-9)]$/i.test(before)&&!(!before.trim()&&previous&&previous.kind!=='text'))return null;
+  if(!/[a-z0-9)]$/i.test(before.trim())&&!(!before.trim()&&previous&&previous.kind!=='text'))return null;
   if(start!==end){const selected=loc.token.value.slice(start,end);
     before=loc.token.value.slice(0,start)+(/^[a-z0-9]+$|^\(.*\)$/i.test(selected)?selected:'('+selected+')');
   }
@@ -1082,7 +1125,15 @@ function insertMathRootAt(id,start,end,nth=false){
   return nth?root.degree[0].id:mathLeaves(root.radicand)[0].id;
 }
 function removeMathFraction(id){let loc=findMathToken(id);if(!loc||loc.token.kind!=='fraction')return null;let before=loc.list[loc.index-1],after=loc.list[loc.index+1],left=before?.kind==='text'?before.value:'',right=after?.kind==='text'?after.value:'',merged=newMathText(left+right),start=loc.index-(before?.kind==='text'?1:0),count=1+(before?.kind==='text'?1:0)+(after?.kind==='text'?1:0);loc.list.splice(start,count,merged);return {id:merged.id,caret:left.length}}
-function unwrapMathFraction(id){let loc=findMathToken(id);if(!loc||loc.token.kind!=='fraction')return null;let before=loc.list[loc.index-1],after=loc.list[loc.index+1],left=before?.kind==='text'?before.value:'',right=after?.kind==='text'?after.value:'',numerator=serialiseMath(loc.token.numerator),merged=newMathText(left+numerator+right),start=loc.index-(before?.kind==='text'?1:0),count=1+(before?.kind==='text'?1:0)+(after?.kind==='text'?1:0);loc.list.splice(start,count,merged);return {id:merged.id,caret:left.length+numerator.length}}
+function unwrapMathStructure(id,inside){
+  const loc=findMathToken(id);if(!loc)return null;
+  const right=loc.list[loc.index+1]?.kind==='text'?loc.list[loc.index+1]:newMathText('');
+  const entry=mathLeaves(inside).at(-1),length=entry?.value.length||0;
+  loc.list.splice(loc.index,1,...inside,...(loc.list.includes(right)?[]:[right]));
+  return {id:entry?.id||right.id,caret:length};
+}
+function unwrapMathFraction(id){const loc=findMathToken(id);return loc&&unwrapMathStructure(id,loc.token.numerator)}
+
 function removeMathRoot(id){let loc=findMathToken(id);if(!loc||loc.token.kind!=='root')return null;let before=loc.list[loc.index-1],after=loc.list[loc.index+1],left=before?.kind==='text'?before.value:'',right=after?.kind==='text'?after.value:'',merged=newMathText(left+right),start=loc.index-(before?.kind==='text'?1:0),count=1+(before?.kind==='text'?1:0)+(after?.kind==='text'?1:0);loc.list.splice(start,count,merged);return {id:merged.id,caret:left.length}}
 function removeMathPower(id){let loc=findMathToken(id);if(!loc||loc.token.kind!=='power')return null;let before=loc.list[loc.index-1],after=loc.list[loc.index+1],left=before?.kind==='text'?before.value:'',right=after?.kind==='text'?after.value:'',merged=newMathText(left+right),start=loc.index-(before?.kind==='text'?1:0),count=1+(before?.kind==='text'?1:0)+(after?.kind==='text'?1:0);loc.list.splice(start,count,merged);return {id:merged.id,caret:left.length}}
 function mathCellWidth(t,only=false){return only?'100%':Math.min(40,Math.max(2,t.value.length+1))+'ch'}
@@ -1096,6 +1147,7 @@ function mathEditorHTML(tokens,context='',counter={fraction:0,root:0,text:0}){
   const only=tokens.length===1&&tokens[0].kind==='text';
   let part=0;
   return tokens.map((t,index)=>{
+    if(t.kind==='group')return '<span class="editing-group" role="group" aria-label="Brackets">'+mathFenceHTML('left')+'<span class="editing-group-content">'+mathEditorHTML(t.inside,'Inside brackets',counter)+'</span>'+(t.closed?mathFenceHTML('right'):'')+'</span>';
     if(t.kind==='fraction'){
       const n=++counter.fraction;
       return '<span class="editing-fraction" role="group" aria-label="Fraction '+n+'"><span class="math-slot numerator-slot">'+mathEditorHTML(t.numerator,'Numerator '+n,counter)+'</span><span class="math-slot denominator-slot">'+mathEditorHTML(t.denominator,'Denominator '+n,counter)+'</span></span>';
@@ -1105,10 +1157,10 @@ function mathEditorHTML(tokens,context='',counter={fraction:0,root:0,text:0}){
       return '<span class="editing-radical'+(t.degree?' editing-nth-root':'')+'" role="group" aria-label="'+(t.degree?'Nth':'Square')+' root '+n+'">'+(t.degree?'<span class="editing-root-degree">'+mathEditorHTML(t.degree,'Root index '+n,counter)+'</span>':'')+radicalStem()+'<span class="editing-radicand">'+mathEditorHTML(t.radicand,'Inside root '+n,counter)+'</span></span>';
     }
     if(t.kind==='power')return '<sup class="editing-power" role="group" aria-label="Exponent">'+mathEditorHTML(t.exponent,'Exponent',counter)+'</sup>';
-    const boundary=!only,collapsed=boundary&&!t.value,previous=tokens[index-1];
+    const boundary=!only,collapsed=boundary&&!t.value&&index!==tokens.length-1,previous=tokens[index-1];
     const position=previous?.kind==='root'?'After root':previous?.kind==='power'?'After exponent':previous?.kind==='fraction'?'After fraction':'';
     const label=context?(context+(only?'':' part '+(++part))):position||(mathEditorHost==='expansion-input'?'Expansion working':mathEditorHost==='simp-input'?'Next expression':mathEditorHost==='subject-input'?'Next formula':'Working for Step '+steps.length);
-    return '<span class="math-token-shell'+(!context&&only?' single-math-shell':'')+'">'+
+    return '<span class="math-token-shell'+(!context&&only?' single-math-shell':'')+(context&&only&&!t.value.trim()?' math-required':'')+'">'+
       (boundary?'<span class="math-gap" data-math-gap="'+t.id+'" aria-hidden="true"'+(collapsed?'':' hidden')+'></span>':'')+
       '<input type="text" '+(!labKeyboardDevice?'readonly inputmode="none" ':'inputmode="text" ' )+'id="math-cell-'+t.id+'" class="math-token-input'+(context&&only?' fraction-cell':'')+(boundary?' math-boundary':'')+(!context&&only?' single-math-cell':'')+'" data-math-token="'+t.id+'" aria-label="'+esc(label)+'" value="'+esc(t.value)+'" autocomplete="off" spellcheck="false" style="width:'+mathCellWidth(t,!context&&only)+'" data-math-entry autocapitalize="none" autocorrect="off"'+(collapsed?' hidden':'')+'>'+
       '<span class="math-token-ink" aria-hidden="true"></span><span class="math-cell-caret" aria-hidden="true" hidden></span></span>';
@@ -1152,16 +1204,20 @@ function handleMathKey(event,id){
   if(event.key==='Backspace'&&atStart&&parent?.slot==='denominator'&&!serialiseMath(parent.fraction.denominator)){event.preventDefault();let target=unwrapMathFraction(parent.fraction.id);syncMathDraft();renderMathTree(target.id,target.caret);return}
   if(event.key==='Backspace'&&atStart&&parent?.fraction&&!serialiseMath(parent.fraction.numerator)&&!serialiseMath(parent.fraction.denominator)){event.preventDefault();let target=removeMathFraction(parent.fraction.id);syncMathDraft();renderMathTree(target.id,target.caret);return}
   let adjacent=event.key==='Backspace'&&atStart?loc.list[loc.index-1]:event.key==='Delete'&&atEnd?loc.list[loc.index+1]:null;
-  if(adjacent&&['root','fraction','power'].includes(adjacent.kind)){
+  if(adjacent&&['root','fraction','power','group'].includes(adjacent.kind)){
     event.preventDefault();
-    const target=adjacent.kind==='root'?removeMathRoot(adjacent.id):adjacent.kind==='power'?removeMathPower(adjacent.id):removeMathFraction(adjacent.id);
-    syncMathDraft();renderMathTree(target.id,target.caret);
+    const target=adjacent.kind==='root'?removeMathRoot(adjacent.id):adjacent.kind==='power'?removeMathPower(adjacent.id):adjacent.kind==='group'?removeMathGroup(adjacent.id):removeMathFraction(adjacent.id);
+    syncMathDraft();renderMathTree(target.id,target.caret);return;
   }
+  if(event.key==='Backspace'&&atStart&&parent?.group&&loc.index===0&&!loc.token.value){
+    event.preventDefault();const target=unwrapMathStructure(parent.group.id,parent.group.inside);syncMathDraft();renderMathTree(target.id,target.caret);return;
+  }
+  if(event.key==='Backspace'&&atStart){event.preventDefault();moveMathFocus(id,-1);}
 }
 function renderMathTree(focusId,caret){
-  let editor=$(mathEditorHost);if(!editor)return;editor.innerHTML=mathEditorHTML(mathTree);
+  let editor=$(mathEditorHost);if(!editor)return;const focus={id:focusId||activeMathId,caret};mathTree=normaliseMathTokens(mathTree,focus);activeMathId=focus.id;editor.innerHTML=mathEditorHTML(mathTree);bindMathPowers(editor);
   editor.onclick=e=>{
-    if(e.target.tagName==='INPUT')return;
+    if(!labKeyboardDevice||e.target.tagName==='INPUT')return;
     const gap=e.target.closest('[data-math-gap]');
     if(gap){focusMathCell(gap.dataset.mathGap);return}
     const cell=e.target.closest('.math-slot,.editing-root-degree,.editing-radicand,.editing-power,.editing-radical')?.querySelector('input[data-math-token]:not([hidden])');
@@ -1185,7 +1241,8 @@ function renderMathTree(focusId,caret){
       const entry=mathLeaves(replacement).at(-1);if(entry)focusMathCell(entry.id);
     });
   });
-  if(focusId)focusMathCell(focusId,caret);
+  if(focusId)focusMathCell(focus.id,focus.caret);
+  layoutSharedMath(editor);refreshSharedMathLayout();
 }
 function initialiseMathEditor(source,host='free-input'){mathEditorHost=host;mathTree=mathTokensFromSource(source);renderMathTree();activeMathId=(mathNavigationLeaves().find(t=>t.value)||firstMathEntry())?.id||null}
 function squareMathTerm(value,start,end){
@@ -1199,6 +1256,7 @@ function insertMathNotation(kind){
   if(!$(mathEditorHost))return;
   let loc=findMathToken(activeMathId)||findMathToken(mathLeaves().at(-1)?.id);if(!loc||loc.token.kind!=='text')return;
   let input=$('math-cell-'+loc.token.id),start=input?.selectionStart??loc.token.value.length,end=input?.selectionEnd??start,target,caret;
+  if(kind==='brackets'){openMathGroup(true);return;}
   if(kind==='fraction'){target=insertMathFractionAt(loc.token.id,start,end);caret=0}
   else if(kind==='root'||kind==='nth-root'){target=insertMathRootAt(loc.token.id,start,end,kind==='nth-root');caret=0}
   else if(kind==='power'){target=insertMathPowerAt(loc.token.id,start,end);caret=0;if(!target)return}
@@ -1212,10 +1270,84 @@ function insertMathNotation(kind){
   else{let selected=loc.token.value.slice(start,end),text=kind==='brackets'?'('+selected+')':'±';loc.token.value=loc.token.value.slice(0,start)+text+loc.token.value.slice(end);target=loc.token.id;caret=start+(kind==='plusminus'?1:selected?text.length:1)}
   syncMathDraft();renderMathTree(target,caret);
 }
+function mathFenceHTML(side){return '<span class="math-bracket-side" aria-hidden="true"><svg viewBox="0 0 12 40" preserveAspectRatio="none"><path d="'+(side==='left'?'M11 1 C1 10 1 30 11 39':'M1 1 C11 10 11 30 1 39')+'"/></svg></span>';}
+function removeMathGroup(id){const loc=findMathToken(id);if(!loc)return null;loc.list.splice(loc.index,1);const target=loc.list[Math.min(loc.index,loc.list.length-1)];return {id:target.id,caret:0};}
+function openMathGroup(pair=false){
+  const input=labKeyboardInput,loc=findMathToken(activeMathId||input?.dataset.mathToken);if(!loc)return;
+  const a=input?.selectionStart??loc.token.value.length,b=input?.selectionEnd??a;
+  const before=loc.token.value.slice(0,a),after=loc.token.value.slice(b),selected=loc.token.value.slice(a,b);
+  const group=newMathGroup(selected?mathTokensFromSource(selected):[newMathText(after),...loc.list.slice(loc.index+1)],pair||Boolean(selected));
+  const entry=mathLeaves(group.inside)[0];
+  loc.list.splice(loc.index,selected?1:loc.list.length-loc.index,newMathText(before),group,newMathText(selected?after:''));
+  syncMathDraft();renderMathTree(entry.id,0);
+}
+function closeMathGroup(){
+  const input=labKeyboardInput,loc=findMathToken(input?.dataset.mathToken);if(!loc)return false;
+  const parent=[...loc.ancestors].reverse().find(a=>a.group);if(!parent)return false;
+  const group=parent.group;group.closed=true;
+  if(loc.list===group.inside){
+    const pos=input.selectionStart??loc.token.value.length,tail=[newMathText(loc.token.value.slice(pos)),...loc.list.slice(loc.index+1)];
+    loc.token.value=loc.token.value.slice(0,pos);loc.list.splice(loc.index+1);parent.list.splice(parent.index+1,0,...tail);
+  }
+  if(parent.list[parent.index+1]?.kind!=='text')parent.list.splice(parent.index+1,0,newMathText(''));
+  const next=parent.list[parent.index+1];syncMathDraft();renderMathTree(next.id,0);return true;
+}
+function bindMathPowers(editor){
+  for(const power of [...editor.querySelectorAll('.editing-power')]){
+    let base=power.previousElementSibling;
+    while(base?.classList.contains('math-token-shell')&&!base.querySelector('input').value.trim())base=base.previousElementSibling;
+    if(!base)continue;
+    const wrapper=document.createElement('span');wrapper.className='editing-powered';const content=document.createElement('span');content.className='editing-base';base.replaceWith(wrapper);content.append(base);wrapper.append(content,power);
+  }
+}
+function layoutSharedMath(editor=$(mathEditorHost)){
+  if(!editor?.getClientRects().length)return;
+  for(const wrapper of [...editor.querySelectorAll('.editing-powered')].reverse()){
+    wrapper.style.paddingTop='0px';wrapper.style.paddingBottom='0px';
+    const base=wrapper.querySelector(':scope > .editing-base'),power=wrapper.querySelector(':scope > .editing-power'),lift=parseFloat(getComputedStyle(wrapper).fontSize)*.6;
+    power.style.transform='translateY(-'+lift+'px)';
+    if(power.querySelector('.editing-fraction,.editing-radical')){const b=base.getBoundingClientRect(),e=power.getBoundingClientRect();power.style.transform='translateY(-'+(lift+Math.max(0,e.bottom-(b.top+b.height*.55)))+'px)';}
+    const box=wrapper.getBoundingClientRect(),children=[...wrapper.querySelectorAll('.editing-base,.editing-power,.math-token-ink,.editing-fraction,.editing-radical,.editing-group')].map(n=>n.getBoundingClientRect()).filter(r=>r.width&&r.height);
+    wrapper.style.paddingTop=Math.max(0,Math.ceil(box.top-Math.min(box.top,...children.map(r=>r.top))+2))+'px';
+    wrapper.style.paddingBottom=Math.max(0,Math.ceil(Math.max(box.bottom,...children.map(r=>r.bottom))-box.bottom+2))+'px';
+  }
+}
+let sharedMathFrame=0;
+function refreshSharedMathLayout(){
+  if(sharedMathFrame)cancelAnimationFrame(sharedMathFrame);
+  sharedMathFrame=requestAnimationFrame(()=>{sharedMathFrame=0;const editor=$(mathEditorHost);if(!editor?.getClientRects().length)return;editor.querySelectorAll('input[data-math-token]').forEach(setMathInputInk);layoutSharedMath(editor);labKeyboardScheduleCaret();});
+}
+// Render saved working from the same structure as the editable blank. In
+// particular, a product of separate fractions must not turn into one fraction.
+function writtenMathHTML(source){
+  const row=items=>'<mrow>'+items.join('')+'</mrow>';
+  function nodes(tokens){
+    const out=[];
+    for(const t of tokens){
+      if(t.kind==='text'){
+        for(const ch of t.value.match(/\bor\b|\d+(?:\.\d+)?|[a-z]|\s+|./gi)||[]){
+          if(/^\s+$/.test(ch))out.push('<mspace width=".12em"/>');
+          else if(ch==='or')out.push('<mtext>or</mtext>');
+          else {const tag=/^\d/.test(ch)?'mn':/^[a-z]$/i.test(ch)?'mi':'mo';out.push('<'+tag+'>'+esc(ch==='*'?'×':ch==='-'?'−':ch==='/'?'÷':ch)+'</'+tag+'>');}
+        }
+      }else if(t.kind==='fraction')out.push('<mfrac>'+nodes(t.numerator)+nodes(t.denominator)+'</mfrac>');
+      else if(t.kind==='group')out.push(row(['<mo fence="true" stretchy="true">(</mo>',nodes(t.inside),...(t.closed?['<mo fence="true" stretchy="true">)</mo>']:[])]));
+      else if(t.kind==='root')out.push(t.degree?'<mroot>'+nodes(t.radicand)+nodes(t.degree)+'</mroot>':'<msqrt>'+nodes(t.radicand)+'</msqrt>');
+      else if(t.kind==='power'){
+        let i=out.length-1;while(i>=0&&out[i].startsWith('<mspace'))i--;
+        if(i>=0)out[i]='<msup>'+out[i]+nodes(t.exponent)+'</msup>';
+      }
+    }
+    return row(out);
+  }
+  try{return '<math class="written-math" xmlns="http://www.w3.org/1998/Math/MathML">'+nodes(mathTokensFromSource(source))+'</math>';}catch{return esc(source);}
+}
+mount.formatWrittenMath=writtenMathHTML;
 // Algebra Town adapter: one active structured editor, original mission checkers.
 function mathTextMeasure(input,text){
   const style=getComputedStyle(input);let width=0;
-  for(const ch of text){
+  for(const raw of text){
+    const ch=raw==='*'?'×':raw==='-'?'−':raw;
     labCaretContext.font=(/[a-z]/.test(ch)?'italic ':'')+style.fontWeight+' '+style.fontSize+' '+style.fontFamily;
     width+=labCaretContext.measureText(ch).width+(parseFloat(style.letterSpacing)||0);
   }
@@ -1232,25 +1364,19 @@ function setMathInputInk(input){
   }
   ink.style.padding=style.padding;ink.style.fontSize=style.fontSize;ink.style.fontFamily=style.fontFamily;
   ink.style.fontWeight=style.fontWeight;ink.style.lineHeight=style.lineHeight;ink.style.textAlign=style.textAlign;
-  ink.innerHTML=[...input.value].map(ch=>/[a-z]/.test(ch)?'<var>'+ch+'</var>':esc(ch)).join('');
+  ink.innerHTML=[...input.value].map(ch=>'<span class="math-ink-char">'+(/[a-z]/.test(ch)?'<var>'+ch+'</var>':esc(ch==='*'?'×':ch==='-'?'−':ch))+'</span>').join('');
+  layoutSharedMath(input.closest('.structured-math-editor'));
   labKeyboardScheduleCaret();
 }
-function mathNavigationLeaves(){
-  return mathLeaves().filter(token=>{
-    const loc=findMathToken(token.id),input=$('math-cell-'+token.id);
-    if(token.value||loc.list.length===1)return true;
-    if(loc.ancestors.length===0&&loc.index===loc.list.length-1)return true;
-    return input&&!input.hidden;
-  });
-}
+function mathNavigationLeaves(){return mathLeaves();}
 function pasteMathSource(source,editor){
   initialiseMathEditor(source,editor);
   syncMathDraft();
-  const entry=mathNavigationLeaves().find(t=>t.value)||mathNavigationLeaves()[0];
+  const entry=mathNavigationLeaves().at(-1);
   if(entry)focusMathCell(entry.id);
 }
 function currentMathSource(){
-  if(incompleteMath(mathTree))throw Error('Complete every numerator, denominator, exponent, and root field.');
+  if(incompleteMath(mathTree))throw Error(mathStructureIssue(mathTree));
   return serialiseMath(mathTree);
 }
 mount.openExpansionEditor=source=>initialiseMathEditor(source,'expansion-input');
@@ -1364,6 +1490,7 @@ function labKeyboardRefresh(){
   labKeyboardCaret();labKeyboardScheduleCaret();
 }
 function labKeyboardOpen(input){
+  if(!input?.isConnected||input.hidden)return;
   if(labKeyboardInput&&labKeyboardInput!==input)labKeyboardInput.style.caretColor='';
   labKeyboardInput=input;
   input.readOnly=!labKeyboardDevice;input.inputMode=labKeyboardDevice?'text':'none';
@@ -1425,6 +1552,7 @@ function labKeyboardCheck(){
   if(button)$(button)?.click();
 }
 function labKeyboardAction(action){
+  if(!labKeyboardInput?.isConnected&&activeMathId)labKeyboardInput=$('math-cell-'+activeMathId);
   if(action==='done'){labKeyboardVisible(false);labKeyboardInput?.blur();return}
   if(action==='check'){labKeyboardCheck();return}
   if(action==='left'||action==='right'){labKeyboardMove(action==='left'?-1:1);return}
@@ -1438,6 +1566,11 @@ function labKeyboardAction(action){
       labKeyboardRefresh();
     }else labKeyboardPlainStructure(action);
     return;
+  }
+  if(input.matches('.math-token-input')){
+    activeMathId=input.dataset.mathToken;
+    if(action==='('){openMathGroup();return;}
+    if(action===')'&&closeMathGroup())return;
   }
   const start=input.selectionStart??input.value.length,end=input.selectionEnd??start;
   labKeyboardChange(input,{'−':'-','×':'*','÷':'/'}[action]||action,start,end);
@@ -1471,31 +1604,35 @@ function labKeyboardRender(){
   const actions=panel('actions');key(actions,'←','left',1,'Move cursor left');key(actions,'→','right',1,'Move cursor right');key(actions,'⌫','delete',2,'Backspace');key(actions,'Check','check',2,'Check working');key(actions,'Done','done',2,'Close maths keyboard');
   labKeyboardRefresh();
 }
+let sharedPointerCaret=null,sharedPointerVersion=0;
+function placeSharedMathCaret(event,editor){
+  const gap=event.target.closest('[data-math-gap]');
+  const slot=event.target.closest('.math-slot,.editing-group-content,.editing-radicand,.editing-root-degree,.editing-power')||editor;
+  const candidates=[...slot.querySelectorAll('input[data-math-token]:not([hidden])')];
+  const distance=input=>{const ink=input.parentElement.querySelector('.math-token-ink'),r=(input.value?ink:input).getBoundingClientRect();const x=Math.max(r.left-event.clientX,0,event.clientX-r.right),y=Math.max(r.top-event.clientY,0,event.clientY-r.bottom);return x*x+y*y;};
+  const input=(gap&&editor.querySelector('[data-math-token="'+gap.dataset.mathGap+'"]'))||candidates.sort((a,b)=>distance(a)-distance(b))[0];if(!input)return;
+  let position=0;for(const ch of input.parentElement.querySelectorAll('.math-ink-char')){const r=ch.getBoundingClientRect();if(event.clientX<r.left+r.width/2)break;position++;}
+  sharedPointerCaret={id:input.dataset.mathToken,position,value:input.value,version:++sharedPointerVersion};focusMathCell(input.dataset.mathToken,position);
+}
 labKeyboardRender();
 labKeyboard.addEventListener('pointerdown',event=>{if(event.target.closest('button'))event.preventDefault();});
 for(const root of [host,lab]){
+  root.addEventListener('click',event=>{
+    if(labKeyboardDevice||!event.target.closest?.('.structured-math-editor')||!sharedPointerCaret)return;
+    event.preventDefault();const picked=sharedPointerCaret;
+    const restore=()=>{if(picked.version===sharedPointerVersion&&findMathToken(picked.id)?.token.value===picked.value&&$('math-cell-'+picked.id)?.isConnected)focusMathCell(picked.id,picked.position);};restore();requestAnimationFrame(restore);
+  },true);
   root.addEventListener('pointerdown',event=>{
     if(labKeyboardTarget(event.target)||event.target.closest?.('.structured-math-editor'))labPointerDown=true;
     if(event.target.closest?.('.paste-above,.free-check,#subject-check,#simp-check,#simp-factor-check,[data-expansion-check],[data-simp-choice]')){event.preventDefault();return;}
-    const input=event.target;
-    if(!labKeyboardDevice&&!labKeyboardTarget(input)){
-      const editor=input.closest?.('.structured-math-editor');
-      if(editor){event.preventDefault();const gap=input.closest('[data-math-gap]');
-        const cell=gap?editor.querySelector('[data-math-token="'+gap.dataset.mathGap+'"]'):input.closest('.math-slot,.editing-power,.editing-radicand,.editing-root-degree')?.querySelector('input[data-math-token]')||editor.querySelector('input[data-math-token]:last-of-type');
-        if(cell)focusMathCell(cell.dataset.mathToken);return;
-      }
-    }
+    const input=event.target,editor=input.closest?.('.structured-math-editor');
+    if(editor&&!labKeyboardDevice){event.preventDefault();placeSharedMathCaret(event,editor);return;}
     if(labKeyboardTarget(input)&&!labKeyboardDevice){
-      event.preventDefault();input.readOnly=true;input.inputMode='none';
-      input.focus({preventScroll:true});
-      const rect=input.getBoundingClientRect(),style=getComputedStyle(input);
-      const full=mathTextMeasure(input,input.value);
-      let origin=parseFloat(style.paddingLeft)||0;
-      if(style.textAlign==='center')origin=(rect.width-full)/2;
-      if(style.textAlign==='right')origin=rect.width-(parseFloat(style.paddingRight)||0)-full;
-      const point=Math.max(0,event.clientX-rect.left-origin+input.scrollLeft);
-      let caret=0;
-      for(let n=0;n<=input.value.length;n++){if(mathTextMeasure(input,input.value.slice(0,n))<=point)caret=n;}
+      event.preventDefault();input.readOnly=true;input.inputMode='none';input.focus({preventScroll:true});
+      const rect=input.getBoundingClientRect(),style=getComputedStyle(input),full=mathTextMeasure(input,input.value);
+      let origin=parseFloat(style.paddingLeft)||0;if(style.textAlign==='center')origin=(rect.width-full)/2;
+      const point=Math.max(0,event.clientX-rect.left-origin+input.scrollLeft);let caret=0;
+      while(caret<input.value.length&&mathTextMeasure(input,input.value.slice(0,caret+1))<point)caret++;
       input.setSelectionRange(caret,caret);labKeyboardOpen(input);
     }
   },true);
@@ -1539,7 +1676,7 @@ document.addEventListener('click',event=>{
   const switchingMathCell=path.some(node=>labKeyboardTarget(node)||node?.matches?.('.structured-math-editor,[data-math-gap],.paste-above,.free-tools,.subject-tools,.simp-tools,.mm-expansion-symbols,.free-check,#subject-check,#simp-check,#simp-factor-check,[data-expansion-check],[data-simp-choice]'));
   if(!labKeyboard.hidden&&!path.includes(labKeyboard)&&!path.includes(labMathReturn)&&!switchingMathCell)labKeyboardVisible(false);
 });
-window.addEventListener('scroll',labKeyboardScheduleCaret,{passive:true});window.addEventListener('resize',labKeyboardScheduleCaret);
+window.addEventListener('scroll',labKeyboardScheduleCaret,{passive:true});window.addEventListener('resize',()=>{refreshSharedMathLayout();labKeyboardScheduleCaret()});
 mount.closeMathKeyboard=()=>{labKeyboardDevice=false;labMathReturn.hidden=true;labKeyboardVisible(false);};
 new MutationObserver(()=>{
   for(const root of [host,lab])root.querySelectorAll('[data-simp-factor],#simp-factor-denominator').forEach(input=>{input.readOnly=!labKeyboardDevice;input.inputMode=labKeyboardDevice?'text':'none'});
@@ -1599,11 +1736,11 @@ function validateFreeEquation(source){
   if(normaliseWritten(p.source)===normaliseWritten(previous))throw Error('This repeats the previous line. Show your next simplification or rearrangement.');
   return p;
 }
-function freeEquationHTML(source){try{let p=parseFreeEquation(source);return math(p.leftText)+' <span class="working-equals">=</span> '+math(p.rightText)}catch{return esc(source)}}
+function freeEquationHTML(source){return writtenMathHTML(source)}
 function showFreePreview(){let preview=$('free-preview');if(!preview)return;let text=freeDraft.trim();try{if(!text)throw Error();parseFreeEquation(text);preview.innerHTML='<span class="preview-label">Preview</span><span class="working-math">'+freeEquationHTML(text)+'</span>'}catch{preview.innerHTML='<span class="preview-placeholder">'+(text?'Complete your equation to see the mathematical preview.':'Use the symbols above to write your equation.')+'</span>'}}
 function checkFreeWorking(){
   try{
-    if(serialiseMath(mathTree)===freeDraft&&incompleteMath(mathTree))throw Error('Complete every numerator and denominator before checking.');
+    if(serialiseMath(mathTree)===freeDraft&&incompleteMath(mathTree))throw Error(mathStructureIssue(mathTree));
     let p=validateFreeEquation(freeDraft);
     steps.push({...p,note:'Your working',freeSource:p.source});
     freeDraft='';freeError='';pending=null;$('hint').classList.add('hidden');
@@ -2033,7 +2170,7 @@ function simpCheck(){try{let stage=simpStage(),q=simpQuestion,source=simpDraft.t
     if(!factor)throw Error('Enter the factorised denominator.');
     if(!/^[x0-9()+*^\s-]+$/.test(factor)||/\d\s+\d/.test(factor))throw Error('Use brackets and multiplication to write the factors of the denominator.');
     source=q.terms.map((t,i)=>'('+t[0]+')/('+(i===q.factorIndex?factor:t[1])+')').join(' '+q.op+' ');
-  }else if(incompleteMath(mathTree))throw Error('Complete every numerator, denominator, exponent, and root field.');
+  }else if(incompleteMath(mathTree))throw Error(mathStructureIssue(mathTree));
   let detail=simpEquivalent(source),parts=simpParts(detail.ast);
   if(stage==='factor'){
     const i=q.factorIndex,j=1-i;
@@ -2101,7 +2238,7 @@ function simpRender(){
   $('simp-next').hidden=simpPosition>=simpTotal;
   $('simp-next').disabled=simpBusy||simpPosition>=simpTotal;
   $('simp-restart').disabled=simpBusy;
-  let rows=simpLines.map((line,i)=>{let right=line.kind==='multiply'?simpFactorMarkup(line.factors,false):'<span class="working-math">'+simpWorkingMath(line.text)+'</span>';return simpWorkline(i+1,line.kind==='multiply'&&simpPath==='yes'?simpLines[0].text:simpOriginal,right,'<button class="free-edit" data-simp-edit="'+i+'" aria-label="Edit fraction step '+(i+1)+'">Edit</button>','<span class="checked-label">✓ Checked</span>')}).join('');
+  let rows=simpLines.map((line,i)=>{let right=line.kind==='multiply'?simpFactorMarkup(line.factors,false):'<span class="working-math">'+writtenMathHTML(line.text)+'</span>';return simpWorkline(i+1,line.kind==='multiply'&&simpPath==='yes'?simpLines[0].text:simpOriginal,right,'<button class="free-edit" data-simp-edit="'+i+'" aria-label="Edit fraction step '+(i+1)+'">Edit</button>','<span class="checked-label">✓ Checked</span>')}).join('');
   let instructions={choose:'Should I factorise the denominator(s) first?',factor:'Step 1 · Factorise the '+(q.factorIndex?'second':'first')+' denominator.',multiply:'Step '+(simpLines.length+1)+' · Enter the factors to make a common denominator',rewrite:'Step '+(simpLines.length+1)+' · Rewrite with a common denominator, or combine directly.',combine:'Step '+(simpLines.length+1)+' · '+(simpLines.at(-1)?.kind==='expression'?simpCompletionIssue(simpCurrent())||'Simplify the fraction fully.':'Combine and simplify into one fraction.')};
   let choices=stage==='choose'?'<div class="simp-choice"><button data-simp-choice="yes">Yes</button><button data-simp-choice="no">No</button></div>':'';
   let draft=done?'<div class="free-finished">✓ Simplified to one equivalent fraction.</div>':stage==='choose'?choices:stage==='multiply'?simpWorkline(simpLines.length+1,simpPath==='yes'?simpCurrent():simpOriginal,simpFactorMarkup(simpFactors,true),'<button id="simp-factor-check" class="free-check">Check</button>'):stage==='factor'?simpWorkline(1,simpOriginal,simpDenominatorMarkup(),'<button id="simp-check" class="free-check">Check</button>'):simpWorkline(simpLines.length+1,simpOriginal,'<div class="paste-shell"><button type="button" class="paste-above" id="simp-paste" aria-label="Paste above fractional expression">Paste above expression</button><div id="simp-input" class="structured-math-editor" role="group" aria-label="Next expression"></div></div><div class="simp-tools" role="group" aria-label="Insert notation"><button data-simp-insert="fraction" aria-label="Insert fraction"><span class="frac"><span>□</span><span>□</span></span></button><button data-simp-insert="brackets" aria-label="Insert brackets">( )</button><button data-simp-insert="square" aria-label="Square current term">x²</button></div>','<button id="simp-check" class="free-check">Check</button>');
@@ -2179,7 +2316,7 @@ function subjectCheckLine(text,samples=subjectSamples()){
   if(final&&redundantOperation(text))throw Error('This answer is equivalent but unsimplified. Remove the zero term or operation by 1.');
   return final;
 }
-function subjectCheck(){try{if(incompleteMath(mathTree))throw Error('Type an expression inside every square root and complete each fraction.');let final=subjectCheckLine(subjectDraft);subjectRows.push(subjectDraft.trim());subjectDraft='';subjectError='';subjectDone=final;if(final)subjectSolved++;subjectRender();if(final){labKeyboardVisible(false);reportSubject(subjectRows.at(-1));}else focusNextMathWorking()}catch(e){subjectError=e.message;if($('subject-error')){$('subject-error').textContent=subjectError;$('subject-error').classList.remove('hidden');$('subject-input').setAttribute('aria-invalid','true')}}}
+function subjectCheck(){try{if(incompleteMath(mathTree))throw Error(mathStructureIssue(mathTree));let final=subjectCheckLine(subjectDraft);subjectRows.push(subjectDraft.trim());subjectDraft='';subjectError='';subjectDone=final;if(final)subjectSolved++;subjectRender();if(final){labKeyboardVisible(false);reportSubject(subjectRows.at(-1));}else focusNextMathWorking()}catch(e){subjectError=e.message;if($('subject-error')){$('subject-error').textContent=subjectError;$('subject-error').classList.remove('hidden');$('subject-input').setAttribute('aria-invalid','true')}}}
 function subjectEdit(index){subjectDraft=subjectRows[index];subjectRows=subjectRows.slice(0,index);if(subjectDone)subjectSolved--;subjectDone=false;subjectError='';subjectRender();focusMathEditor()}
 function subjectAst(text){let s=String(text).replace(/[−–]/g,'-').replace(/²/g,'^2').replace(/√/g,'sqrt').replace(/×/g,'*').replace(/÷/g,'/').replace(/\s+/g,'');let tok=s.match(/sqrt|\d+(?:\.\d+)?|[a-dxy()+\-*/^]/g);if(!tok||tok.join('')!==s)throw Error('Incomplete');let i=0;
   function expr(){let n=term();while(tok[i]==='+'||tok[i]==='-'){let op=tok[i++],r=term();n={op,left:n,right:r}}return n}
@@ -2201,7 +2338,7 @@ function subjectRender(){let done=subjectDone;
   $('subject-description').textContent=subjectDescriptions[subjectLevel-1];$('subject-condition').textContent=subjectDomain;$('subject-guidance-text').textContent=subjectMode==='auto'?'Apply the same operation and value to both sides. Use Expand or Factorise x when either side offers it.':'Write a complete equation on each line. A direct correct answer is welcome.';
   $('subject-count').textContent='Question '+subjectPosition+' of '+subjectTotal;
   $('subject-original').innerHTML=subjectMath(subjectQuestion);
-  const guided=subjectMode==='auto', checked=subjectRows.map((line,i)=>'<div class="free-row accepted-row"><span class="free-step">Step '+(i+1)+'<span class="checked-label">✓ '+(subjectMode==='auto'?'Calculated':'Checked')+'</span></span><div class="accepted-working working-math">'+subjectMath(line)+'</div>'+(subjectMode==='manual'?'<button class="free-edit" data-subject-edit="'+i+'" aria-label="Edit Step '+(i+1)+'">Edit</button>':'')+'</div>').join('');
+  const guided=subjectMode==='auto', checked=subjectRows.map((line,i)=>'<div class="free-row accepted-row"><span class="free-step">Step '+(i+1)+'<span class="checked-label">✓ '+(subjectMode==='auto'?'Calculated':'Checked')+'</span></span><div class="accepted-working working-math">'+(subjectMode==='manual'?writtenMathHTML(line):subjectMath(line))+'</div>'+(subjectMode==='manual'?'<button class="free-edit" data-subject-edit="'+i+'" aria-label="Edit Step '+(i+1)+'">Edit</button>':'')+'</div>').join('');
   $('subject-workings').classList.toggle('hidden',!guided);
   $('subject-trail').innerHTML=guided?(checked||'<p class="empty-workings">Your balanced steps will appear here.</p>'):'';
   let rows=guided?'':checked;
@@ -2909,7 +3046,7 @@ mount.setMissionBusy=(busy,last)=>{
       steps.replaceChildren();
       const checked=editingStep===null?work.steps:work.steps.slice(0,editingStep);
       steps.hidden=!checked.length;
-      checked.forEach(({compact,text},n)=>{
+      checked.forEach(({compact,text,source},n)=>{
         const li=document.createElement('li');
         li.className='mm-expansion-row';
         const label=document.createElement('span');
@@ -2917,13 +3054,13 @@ mount.setMissionBusy=(busy,last)=>{
         label.textContent='Step '+(n+1);
         const left=document.createElement('span');
         left.className='question-text mm-expansion-left';
-        left.innerHTML=lab.formatExpansion(n?work.steps[n-1].text:question.eq);
+        left.innerHTML=n?lab.formatWrittenMath(work.steps[n-1].text):lab.formatExpansion(question.eq);
         const equals=document.createElement('span');
         equals.className='mm-expansion-equal';equals.textContent='=';
         const result=document.createElement('div');result.className='mm-expansion-result';
         const line=document.createElement('span');
         line.className='question-text';
-        line.innerHTML=lab.formatExpansion(text);
+        line.innerHTML=lab.formatWrittenMath(source||text);
         const mark=document.createElement('small');mark.className='mm-expansion-checked';mark.textContent='✓ Checked';
         result.append(line,mark);li.append(label,left,equals,result);
         if(editingStep===null){
@@ -2934,7 +3071,7 @@ mount.setMissionBusy=(busy,last)=>{
           edit.onclick=()=>{
             if(saving)return;
             editingStep=n;
-            input.value=compact;
+            input.value=work.steps[n].source||compact;
             closeFraction();
             statusText('Editing step '+(n+1)+'. Checking it replaces this line and clears the lines after it.');
             renderSteps();updateControls();
@@ -2950,7 +3087,7 @@ mount.setMissionBusy=(busy,last)=>{
       const previous=step?work.steps[step-1].text:question.eq;
       form.hidden=done;
       pick('expansion-step-label').textContent='Step '+(step+1);
-      pick('expansion-left').innerHTML=lab.formatExpansion(previous);
+      pick('expansion-left').innerHTML=step?lab.formatWrittenMath(previous):lab.formatExpansion(previous);
       const needsExpansion=previous.replace(/\([+-]?\d+\/[+-]?\d+\)/g,'').includes('(');
       pick('expansion-instruction').textContent=done?'Complete':'Step '+(step+1)+' · '+(needsExpansion?'Expand the brackets':'Collect like terms');
       check.setAttribute('aria-label','Check step '+(step+1));
@@ -2983,7 +3120,7 @@ mount.setMissionBusy=(busy,last)=>{
         const n=editingStep??work.steps.length;
         if(!line.simplified && line.compact===(n?work.steps[n-1].compact:question.eq.replace(/\s/g,'')))
           throw Error('This repeats the previous line. Try multiplying out a bracket or collecting like terms.');
-        work.steps.splice(n,work.steps.length-n,{compact:line.compact,text:line.compact.replaceAll('*','×')});
+        work.steps.splice(n,work.steps.length-n,{compact:line.compact,text:line.compact.replaceAll('*','×'),source:lab.expansionEditorSource()});
         work.done=line.simplified;
         clearEditor();renderSteps();
         if(work.done){
