@@ -53,7 +53,20 @@ function paintInk(input){const ink=input.parentElement?.querySelector('.index-in
 function resizeCell(input){paintInk(input);const ink=input.parentElement?.querySelector('.index-ink');input.style.width=Math.max(8,Math.ceil(ink?.getBoundingClientRect().width||0)+2)+'px'}
 function syncCaret(input){const wrap=input.parentElement;if(!wrap)return;const chars=[...wrap.querySelector('.index-ink').children];let left=1;for(let i=0;i<Math.min(input.selectionStart??input.value.length,chars.length);i++)left+=chars[i].getBoundingClientRect().width;wrap.style.setProperty('--caret-left',left+'px');$('math-response').querySelectorAll('.index-cell.is-active').forEach(el=>el.classList.remove('is-active'));wrap.classList.add('is-active');updateRootKeys()}
 function focusCell(id,position){const input=$('math-response').querySelector(`[data-math-id="${id}"]`);if(!input)return;input.parentElement.classList.remove('is-collapsed');input.focus({preventScroll:true});const caret=position===undefined?input.value.length:Math.min(position,input.value.length);input.setSelectionRange(caret,caret);syncCaret(input)}
-function renderEditor(focusId,position){const editor=$('math-response');editor.replaceChildren(...renderNodes(mathTree));editor.querySelectorAll('[data-math-id]').forEach(input=>{resizeCell(input);const at=locate(input.dataset.mathId);if(!input.value&&at.nodes.length>1&&at.index!==at.nodes.length-1){input.parentElement.classList.add('is-collapsed');}});rawAnswer.value=serialise(mathTree);if(focusId)focusCell(focusId,position);else updateRootKeys();saveWork()}
+function normaliseEditorNodes(nodes){
+ const out=[];
+ for(const node of nodes){
+  if(node.kind==='fraction'){node.top=normaliseEditorNodes(node.top);node.bottom=normaliseEditorNodes(node.bottom);}
+  if(node.kind==='root'){node.inside=normaliseEditorNodes(node.inside);if(node.degree)node.degree=normaliseEditorNodes(node.degree);}
+  if(node.kind==='power'&&node.exponent)node.exponent=normaliseEditorNodes(node.exponent);
+  if(node.kind!=='text'&&(!out.length||out.at(-1).kind!=='text'))out.push(newText());
+  out.push(node);
+ }
+ if(!out.length||out.at(-1).kind!=='text')out.push(newText());
+ return out;
+}
+function refreshEditorLayout(){requestAnimationFrame(()=>{if(!active||deviceKeyboard||$('active-step').hidden)return;$('math-response').querySelectorAll('input[data-math-id]').forEach(resizeCell);const input=currentCell();if(input)syncCaret(input);});}
+function renderEditor(focusId,position){mathTree=normaliseEditorNodes(mathTree);const editor=$('math-response');editor.replaceChildren(...renderNodes(mathTree));editor.querySelectorAll('[data-math-id]').forEach(input=>{resizeCell(input);const at=locate(input.dataset.mathId);if(!input.value&&at.nodes.length>1&&at.index!==at.nodes.length-1){input.parentElement.classList.add('is-collapsed');}});rawAnswer.value=serialise(mathTree);if(focusId)focusCell(focusId,position);else updateRootKeys();saveWork()}
 function resetMathEditor(){mathTree=[newText()];activeMathId=mathTree[0].id;rawAnswer.value='';renderEditor()}
 function currentCell(){return $('math-response').querySelector(`[data-math-id="${activeMathId}"]`)||$('math-response').querySelector('[data-math-id]')}
 function moveCell(direction){const all=navigationLeaves(),index=all.findIndex(n=>n.id===activeMathId),next=all[index+direction];if(next)focusCell(next.id,direction>0?0:undefined);else if(direction>0){const last=all.at(-1);if(last)focusCell(last.id)}}
@@ -162,27 +175,33 @@ function renderWorkingRows(){const host=$('checked-steps');host.replaceChildren(
  const left=document.createElement('span');left.className='indices-left';left.innerHTML=texMath(current.tex);
  const equal=document.createElement('span');equal.className='indices-equal';equal.textContent='=';
  const right=document.createElement('span');right.className='indices-right';const expression=document.createElement('span');expression.className='worked-expression';expression.innerHTML=core.asciiMath(step.value,true);const mark=document.createElement('small');mark.className='checked-mark';mark.textContent='✓ Checked';right.append(expression,mark);
- const edit=document.createElement('button');edit.className='indices-action';edit.type='button';edit.textContent='Edit';edit.setAttribute('aria-label','Edit step '+(i+1));edit.onclick=()=>{checkedSteps=checkedSteps.slice(0,i);if(step.tree){mathTree=JSON.parse(JSON.stringify(step.tree));deviceKeyboard=false;$('response').hidden=true;$('math-response').hidden=false;renderEditor()}else{deviceKeyboard=true;$('response').hidden=false;$('math-response').hidden=true;$('response').value=step.value}renderWorkingRows();message('Edit this line, then check it again.',false);if(deviceKeyboard)$('response').focus();else focusCell(leaves()[0].id)};
+ const edit=document.createElement('button');edit.className='indices-action';edit.type='button';edit.textContent='Edit';edit.setAttribute('aria-label','Edit step '+(i+1));edit.onclick=()=>{
+  checkedSteps=checkedSteps.slice(0,i);pointerCaret=null;deviceKeyboard=false;
+  $('response').hidden=true;$('math-response').hidden=false;
+  // Make the row visible before measuring the restored glyphs.
+  renderWorkingRows();mathTree=readTree(step.value);activeMathId=leaves()[0]?.id;
+  renderEditor(activeMathId,0);refreshEditorLayout();message('Edit this line, then check it again.',false);
+ };
  row.append(label,left,equal,right,edit);host.append(row)
- });$('step-number').textContent='Step '+(checkedSteps.length+1);$('line-left').innerHTML=texMath(current.tex);$('active-step').hidden=Boolean(checkedSteps.at(-1)?.final);$('notation').hidden=Boolean(checkedSteps.at(-1)?.final);
+ });$('step-number').textContent='Step '+(checkedSteps.length+1);$('line-left').innerHTML=texMath(current.tex);$('active-step').hidden=Boolean(checkedSteps.at(-1)?.final);$('notation').hidden=Boolean(checkedSteps.at(-1)?.final);refreshEditorLayout();
 }
 let current=null,checkedSteps=[],attempt=0,onSolved=null,onNext=null,workKey='',reported=false,busy=false,active=false,showHints=true;
 const rawAnswer=$('response'),answer=$('math-response'),keyboard=$('math-keyboard');
-function readTree(source){const holder=document.createElement('div');holder.innerHTML=core.asciiMath(source);return editableFromMathML(holder.firstElementChild);}
+function readTree(source){const holder=document.createElement('div');holder.innerHTML=core.asciiMath(source,true);return editableFromMathML(holder.firstElementChild);}
 function saveWork(){if(!workKey||!active)return;try{sessionStorage.setItem(workKey,JSON.stringify({eq:current.ascii,tree:mathTree,steps:checkedSteps,reported,device:deviceKeyboard,raw:rawAnswer.value}));}catch{}}
 function focusNext(){const entry=leaves().find(n=>n.kind==='text')||mathTree[0];if(deviceKeyboard)rawAnswer.focus({preventScroll:true});else if(entry){activeMathId=entry.id;focusCell(entry.id);keyboardVisible(true);}requestAnimationFrame(()=>{if(!active)return;const r=(deviceKeyboard?rawAnswer:answer).getBoundingClientRect(),bottom=keyboard.hidden?innerHeight:keyboard.getBoundingClientRect().top;if(r.bottom>bottom-12)window.scrollBy({top:r.bottom-bottom+12,behavior:'instant'});});}
 function message(text,good){$('feedback').textContent=text;$('feedback').className='feedback '+(good?'good':'bad');}
 function recordWorking(value,final){checkedSteps.push({value,tree:deviceKeyboard?readTree(value):structuredClone(mathTree),final});if(!final)resetMathEditor();renderWorkingRows();saveWork();}
 $('check').onclick=()=>{
  if(!active||busy||checkedSteps.at(-1)?.final)return;
- const value=editorValue().trim();if(!value){message('Enter an expression first.',false);return;}attempt++;
+ const value=core.normaliseInput(editorValue());if(!value){message('Enter an expression first.',false);return;}attempt++;
  try{
   if(!deviceKeyboard&&unfinished())throw Error('Complete every numerator, denominator, exponent and root field.');
   const result=core.check(value,current);
   if(value.replace(/\s/g,'')===(checkedSteps.at(-1)?.value||current.ascii).replace(/\s/g,''))throw Error('This repeats the previous expression. Show the next simplification.');
   recordWorking(value,result.final);
   if(!result.final){message('✓ Equivalent step. '+result.issue+' Continue on the next line.',true);focusNext();return;}
-  message('Correct! Your expression is fully simplified.',true);keyboardVisible(false);currentCell()?.blur();rawAnswer.blur();
+  message(core.answerForm(current)==='radical'?'Correct! Your answer is in radical form.':'Correct! Your expression is fully simplified.',true);keyboardVisible(false);currentCell()?.blur();rawAnswer.blur();
   if(!reported){reported=true;saveWork();onSolved?.(result.value);}
  }catch(e){message(e.message||'Check the notation.',false);if(!deviceKeyboard){focusCell(activeMathId);keyboardVisible(true);}}
 };
@@ -308,9 +327,9 @@ return {
   const savedKey=key||'';let saved=null;try{saved=JSON.parse(sessionStorage.getItem(savedKey));}catch{}
   current={...q,ascii:q.eq,expected:core.parse(q.eq)};workKey='';onSolved=solved;onNext=next;showHints=hints;reported=false;busy=false;attempt=0;checkedSteps=[];deviceKeyboard=false;rawAnswer.hidden=true;answer.hidden=false;
   resetMathEditor();
-  try{const old=saved;if(old&&old.eq===q.eq){mathTree=old.tree;checkedSteps=old.steps||[];reported=!!old.reported;mathId=Math.max(mathId,...leaves().map(n=>Number(n.id.slice(1))||0))+100;activeMathId=navigationLeaves()[0]?.id;renderEditor();if(old.device){deviceKeyboard=true;rawAnswer.value=old.raw||'';rawAnswer.hidden=false;answer.hidden=true;rawAnswer.inputMode='text';rawAnswer.readOnly=false;}}}catch{}
+  try{const old=saved;if(old&&old.eq===q.eq){mathTree=old.tree;checkedSteps=(old.steps||[]).map(step=>({...step,final:core.check(step.value,current).final}));reported=!!old.reported&&Boolean(checkedSteps.at(-1)?.final);mathId=Math.max(mathId,...leaves().map(n=>Number(n.id.slice(1))||0))+100;activeMathId=navigationLeaves()[0]?.id;renderEditor();if(old.device){deviceKeyboard=true;rawAnswer.value=old.raw||'';rawAnswer.hidden=false;answer.hidden=true;rawAnswer.inputMode='text';rawAnswer.readOnly=false;}}}catch{}
   workKey=savedKey;
-  $('subtitle').textContent='Question '+position+' of '+total;$('heading').textContent=core.titles[Number(q.type.split('-')[1])-1];$('instructions').textContent=q.note||'Simplify using the laws of indices. All letters represent positive numbers.';$('rule').hidden=!q.rule;$('rule').innerHTML=q.rule?texMath(q.rule):'';$('problem').innerHTML=texMath(q.tex);
+  root.querySelector('.hero').hidden=true;$('subtitle').textContent='Question '+position+' of '+total;$('heading').textContent=core.instruction(q);$('instructions').hidden=true;$('rule').hidden=true;$('problem').innerHTML=texMath(q.tex);
   $('hint').hidden=!hints;$('worked-answer').textContent='';message(checkedSteps.at(-1)?.final?'Correct! This question is complete.':'',true);renderWorkingRows();renderMathKeyboard();$('fresh').hidden=position>=total;$('fresh').disabled=position>=total;
   // Recover a locally completed answer if a connection failure interrupted its save.
   if(onSolved&&checkedSteps.at(-1)?.final&&!serverSolved){const value=core.signature(core.parse(checkedSteps.at(-1).value)),save=onSolved,key=workKey;queueMicrotask(()=>{if(active&&workKey===key)save(value);});}

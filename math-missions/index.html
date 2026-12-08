@@ -7,7 +7,7 @@
 <link rel="apple-touch-icon" href="art/algebra-town-icon.png?v=hut-1" sizes="180x180">
 <link rel="stylesheet" href="app.css?v=indices-1">
 <script src="subject-catalog.js?v=2"></script>
-<script src="indices-core.js?v=4"></script><script src="indices-catalog.js?v=1"></script><script src="indices-ui.js?v=4"></script>
+<script src="indices-core.js?v=parts-1"></script><script src="indices-catalog.js?v=1"></script><script src="indices-ui.js?v=parts-1"></script>
 </head><body><div id="missions-app">
   <header class="mm-header">
     <div class="mm-brand">
@@ -429,7 +429,7 @@
             <label class="choice"><input type="checkbox" value="subject-6" checked> Level 6 · Squares and square roots</label>
             <label class="choice"><input type="checkbox" value="subject-7" checked> Level 7 · Squares and roots with other operations</label>
           </fieldset>
-<fieldset data-types-indices hidden><legend>Indices topics to include</legend><label class="choice"><input type="checkbox" value="indices-1" checked> Law 1 · Multiply powers</label><label class="choice"><input type="checkbox" value="indices-2" checked> Law 2 · Divide powers</label><label class="choice"><input type="checkbox" value="indices-3" checked> Law 3 · Power of a power</label><label class="choice"><input type="checkbox" value="indices-4" checked> Law 4 · Power of a product</label><label class="choice"><input type="checkbox" value="indices-5" checked> Law 5 · Power of a quotient</label><label class="choice"><input type="checkbox" value="indices-6" checked> Zero indices</label><label class="choice"><input type="checkbox" value="indices-7" checked> Negative indices</label><label class="choice"><input type="checkbox" value="indices-8" checked> Rational indices</label><label class="choice"><input type="checkbox" value="indices-9" checked> Mixed practice</label></fieldset>
+<fieldset data-types-indices hidden><legend>Indices parts to include</legend><div class="row"><button type="button" data-indices-all>Select all</button><button type="button" data-indices-clear>Clear</button></div><label class="choice"><input type="checkbox" value="indices-1" checked> Multiply powers</label><label class="choice"><input type="checkbox" value="indices-2" checked> Divide powers</label><label class="choice"><input type="checkbox" value="indices-3" checked> Power of a power</label><label class="choice"><input type="checkbox" value="indices-4" checked> Power of a product</label><label class="choice"><input type="checkbox" value="indices-5" checked> Power of a quotient</label><label class="choice"><input type="checkbox" value="indices-6" checked> Zero indices</label><label class="choice"><input type="checkbox" value="indices-7" checked> Negative indices</label><label class="choice"><input type="checkbox" value="indices-unit" checked> Rational indices · ±1/n</label><label class="choice"><input type="checkbox" value="indices-general" checked> Rational indices · ±m/n</label><label class="choice"><input type="checkbox" value="indices-multiply" checked> Mixed · fraction × fraction</label><label class="choice"><input type="checkbox" value="indices-divide" checked> Mixed · fraction ÷ fraction</label><label class="choice"><input type="checkbox" value="indices-power-product" checked> Mixed · power × fraction</label><label class="choice"><input type="checkbox" value="indices-power" checked> Mixed · power of a fraction</label><label class="choice"><input type="checkbox" value="indices-zero-mixed" checked> Mixed · zero-index combinations</label></fieldset>
           <label class="field" data-mode-field>Working mode
             <select data-working-mode><option value="unguided">Unguided · I’ll write the working</option><option value="guided">Guided · Calculate for me</option></select>
           </label>
@@ -919,7 +919,7 @@ function mapValue(a,fn){return branch(variants(a).map(fn))}
 function polyText(p){let s='';for(let i=p.length-1;i>=0;i--){let c=p[i];if(c.zero())continue;let abs=c.n<0n?c.neg():c,term=(i&&abs.eq(ONE)?'':abs.str())+(i?'x'+(i>1?'^'+i:''):'');s+=s?(c.n<0n?' - ':' + ')+term:(c.n<0n?'-':'')+term}return s||'0'}
 function fText(f){return f.d.length===1?polyText(f.n):'('+polyText(f.n)+')/('+polyText(f.d)+')'}
 function valueText(v){if(v.branches){let a=v.branches;if(a.length===2&&!a[0].rad&&!a[1].rad&&a[0].p.constant()&&a[1].p.eq(a[0].p.neg())){let c=a[0].p.n[0];return '±'+(c.n<0n?c.neg():c).str()}return a.map(valueText).join(' or ')}if(!v.rad)return fText(v.p);let term=(v.t.eq(FONE)?'':v.t.eq(fc(q(-1)))?'-':'('+fText(v.t)+')*')+'sqrt('+fText(v.rad)+')';return v.p.zero()?term:term+' + ('+fText(v.p)+')'}
-function parseDetail(source){let s=String(source).trim().replace(/[−–]/g,'-').replace(/[×·]/g,'*').replace(/÷/g,'/').replace(/²/g,'^2').replace(/√/g,'sqrt').replace(/X/g,'x').replace(/\s+/g,'');if(!s||s.length>180)throw Error('Enter an expression such as 3x, (x+2)^2, sqrt(x+4) or 2/(x-1).');let t=s.match(/sqrt|(?:\d+(?:\.\d+)?|\.\d+)|[x()+\-*/^]/g);if(!t||t.join('')!==s)throw Error('Use numbers, x, +, -, *, /, ^2, sqrt and brackets.');let i=0,depth=0,rules=[];const node=(kind,v,left,right)=>({kind,v,left,right});function expr(){let n=term();while(t[i]==='+'||t[i]==='-'){let op=t[i++],r=term();n=node(op,op==='+'?va(n.v,r.v):vs(n.v,r.v),n,r)}return n}function term(){let n=unary();while(t[i]==='*'||t[i]==='/'||t[i]==='x'||t[i]==='('||t[i]==='sqrt'){let op=t[i]==='*'||t[i]==='/'?t[i++]:'implicit',r=unary();if(op==='/'){if(r.v.rad)throw Error('Use a number or polynomial as a denominator.');rules.push({type:'nonzero',value:r.v.p});n=node('/',vd(n.v,r.v),n,r)}else n=node(op,vm(n.v,r.v),n,r)}return n}function unary(){if(t[i]==='+'){i++;return unary()}if(t[i]==='-'){i++;let n=unary();return node('neg',vn(n.v),n)}return power()}function power(){let n=atom();if(t[i]==='^'){i++;let exponent=t[i++];if(exponent!=='2')throw Error('This tool supports squared expressions using ^2.');n=node('square',vm(n.v,n.v),n)}return n}function atom(){if(t[i]==='('){if(++depth>14)throw Error('Use fewer nested brackets.');i++;let n=expr();if(t[i++]!==')')throw Error('Check your opening and closing brackets.');depth--;return node('group',n.v,n)}if(t[i]==='sqrt'){i++;let n=atom();if(n.v.rad)throw Error('Use a simple square root such as sqrt(x+2).');rules.push({type:'nonnegative',value:n.v.p});return node('sqrt',radical(n.v.p),n)}if(t[i]==='x'){i++;return node('x',VX)}let n=t[i++];if(!n||!/^\d|^\./.test(n))throw Error('The expression is incomplete. Check signs and brackets.');let parts=n.split('.'),d=parts[1]?10n**BigInt(parts[1].length):1n;let number=new Q(BigInt((parts[0]||'0')+(parts[1]||'')),d);return {...node('number',val(fc(number))),text:n}}let ast=expr();if(i!==t.length)throw Error('Check your expression and brackets.');return {value:ast.v,ast,rules}}
+function parseDetail(source){let s=String(source).replace(/[\u200b\u200c\u200d\ufeff]/g,'').trim().replace(/[−–]/g,'-').replace(/[×·]/g,'*').replace(/÷/g,'/').replace(/²/g,'^2').replace(/√/g,'sqrt').replace(/X/g,'x').replace(/\s+/g,'');if(!s||s.length>180)throw Error('Enter an expression such as 3x, (x+2)^2, sqrt(x+4) or 2/(x-1).');let t=s.match(/sqrt|(?:\d+(?:\.\d+)?|\.\d+)|[x()+\-*/^]/g);if(!t||t.join('')!==s)throw Error('Use numbers, x, +, -, *, /, ^2, sqrt and brackets.');let i=0,depth=0,rules=[];const node=(kind,v,left,right)=>({kind,v,left,right});function expr(){let n=term();while(t[i]==='+'||t[i]==='-'){let op=t[i++],r=term();n=node(op,op==='+'?va(n.v,r.v):vs(n.v,r.v),n,r)}return n}function term(){let n=unary();while(t[i]==='*'||t[i]==='/'||t[i]==='x'||t[i]==='('||t[i]==='sqrt'){let op=t[i]==='*'||t[i]==='/'?t[i++]:'implicit',r=unary();if(op==='/'){if(r.v.rad)throw Error('Use a number or polynomial as a denominator.');rules.push({type:'nonzero',value:r.v.p});n=node('/',vd(n.v,r.v),n,r)}else n=node(op,vm(n.v,r.v),n,r)}return n}function unary(){if(t[i]==='+'){i++;return unary()}if(t[i]==='-'){i++;let n=unary();return node('neg',vn(n.v),n)}return power()}function power(){let n=atom();if(t[i]==='^'){i++;let exponent=t[i++];if(exponent!=='2')throw Error('This tool supports squared expressions using ^2.');n=node('square',vm(n.v,n.v),n)}return n}function atom(){if(t[i]==='('){if(++depth>14)throw Error('Use fewer nested brackets.');i++;let n=expr();if(t[i++]!==')')throw Error('Check your opening and closing brackets.');depth--;return node('group',n.v,n)}if(t[i]==='sqrt'){i++;let n=atom();if(n.v.rad)throw Error('Use a simple square root such as sqrt(x+2).');rules.push({type:'nonnegative',value:n.v.p});return node('sqrt',radical(n.v.p),n)}if(t[i]==='x'){i++;return node('x',VX)}let n=t[i++];if(!n||!/^\d|^\./.test(n))throw Error('The expression is incomplete. Check signs and brackets.');let parts=n.split('.'),d=parts[1]?10n**BigInt(parts[1].length):1n;let number=new Q(BigInt((parts[0]||'0')+(parts[1]||'')),d);return {...node('number',val(fc(number))),text:n}}let ast=expr();if(i!==t.length)throw Error('Check your expression and brackets.');return {value:ast.v,ast,rules}}
 const parse=s=>parseDetail(s).value;
 function parseWorking(s){s=String(s).trim();if(s.startsWith('±')){let v=parse(s.slice(1));if(!vconstant(v))throw Error('Use ± with a number.');return branch([v,vn(v)])}let parts=s.split(/\s+or\s+|,/);return parts.length>1?branch(parts.map(parse)):parse(s)}
 function polynomialRoots(p){p=trim(p.slice());if(p.length===1)return [];if(p.length===2)return [p[0].neg().div(p[1])];if(p.length!==3)throw Error('Choose an equation that reduces to a linear equation or a simple quadratic.');let disc=p[1].mul(p[1]).sub(q(4).mul(p[2]).mul(p[0]));if(disc.n<0n)return [];let root=sqrtQ(disc);if(!root)throw Error('Choose an equation with rational real answers for this practice tool.');let den=q(2).mul(p[2]);return [p[1].neg().add(root).div(den),p[1].neg().sub(root).div(den)].filter((v,i,a)=>!a.slice(0,i).some(w=>v.eq(w)))}
@@ -2385,6 +2385,11 @@ mount.setMissionBusy=(busy,last)=>{
   const indicesCore=window.AlgebraTownIndices,indicesCatalog=window.AlgebraTownIndicesCatalog;
   const indicesMount=pick('indices-lab'),indices=window.createTownIndices(indicesMount);
   const indicesQuestion=q=>{
+    if(q.generator===3){
+      const generated=indicesCore.generatedPartQuestion(q.part,q.variant,q.seed);
+      if(generated.eq!==q.eq||generated.type!==q.type)throw Error('This Indices question does not match its generator.');
+      return generated;
+    }
     if(q.generator===2){
       const generated=indicesCore.generatedQuestion(q.type,q.variant,q.seed);
       if(generated.eq!==q.eq)throw Error('This Indices question does not match its generator.');
@@ -2393,8 +2398,9 @@ mount.setMissionBusy=(busy,last)=>{
     const entry=indicesCatalog.find(v=>v.eq===q.eq&&v.type===q.type);
     return entry||indicesCore.storedQuestion(q);
   };
-  const lastIndicesQuestions=new Map();
+  const lastIndicesQuestions=new Map(),indicesVariants=new Map(),replaceForms=new Map();
   for(let i=0;i<9;i++)names['indices-'+(i+1)]=indicesCore.titles[i];
+  for(const part of indicesCore.practiceParts)names[part.id]=part.label;
   const isSubject=kind=>kind?.startsWith('subject-');
   const modeFamilies=['whole','fraction','subject'];
   const isRational=kind=>kind?.startsWith('rational-');
@@ -2403,7 +2409,7 @@ mount.setMissionBusy=(busy,last)=>{
     'expand-double':'Multiply each term in the first bracket by each term in the second: (2x + 3)(x − 4) = 2x² − 8x + 3x − 12 = 2x² − 5x − 12.',
     'expand-square':'Write the square as two identical brackets: (2x + 3)² = (2x + 3)(2x + 3) = 4x² + 6x + 6x + 9 = 4x² + 12x + 9.'
   };
-  const cleanExpression=text=>text.trim().replaceAll('−','-').replaceAll('²','^2').toLowerCase();
+  const cleanExpression=text=>String(text).replace(/[\u200b\u200c\u200d\ufeff]/g,'').trim().replaceAll('−','-').replaceAll('²','^2').toLowerCase();
   function expansionQuestion(text){
     const normalized=cleanExpression(text);
     const error='Use integer coefficients in a single bracket, two brackets or a square, e.g. 3(3x-2), (2x+3)(x-4) or (2x+3)^2.';
@@ -2521,6 +2527,10 @@ mount.setMissionBusy=(busy,last)=>{
   const defaultTitle={whole:'Solve equations without fractions',fraction:'Solve fractional equations',expand:'Expand and simplify brackets',rational:'Simplifying Fractional Expression',subject:'Making x the Subject',indices:'Indices'};
   function setFamily(kind){
     pick('family').value=kind;
+    const count=pick('count');
+    for(let n=11;n<=20;n++)if(!count.querySelector('option[value="'+n+'"]'))count.add(new Option(String(n),String(n)));
+    for(const option of count.options)if(Number(option.value)>10){option.hidden=kind!=='indices';option.disabled=kind!=='indices';}
+    if(kind!=='indices'&&Number(count.value)>10)count.value='10';
     pick('types-whole').hidden=kind!=='whole';
     pick('types-fraction').hidden=kind!=='fraction';
     pick('types-expand').hidden=kind!=='expand';
@@ -2531,7 +2541,7 @@ mount.setMissionBusy=(busy,last)=>{
     pick('equation-family').hidden=expressionType(kind)||kind==='subject'||kind==='indices';
     pick('review-help').textContent=expressionType(kind)?'Edit a question to enter your own expression. The simplified answer appears below it.':'Edit an equation to type your own. Equation Lab calculates the answer for you.';
     if(kind==='subject')pick('review-help').textContent='Choose levels, then generate formulas from Equation Lab. Use Replace to swap an individual formula.';
-    if(kind==='indices')pick('review-help').textContent='Select index laws, then generate questions. Use Replace to change a question before publishing. Mixed practice starts with multiplication of two algebraic fractions.';
+    if(kind==='indices')pick('review-help').textContent='Select the parts you want, then generate questions. Replace cycles through the forms in each part. Choose at least '+chosen().length+' questions to include every selected part.';
     const label=expressionType(kind)?'Expression':'Equation';
     pick('question-label').textContent=label;
     pick('question-preview-label').textContent=label+' preview';
@@ -2628,13 +2638,13 @@ mount.setMissionBusy=(busy,last)=>{
   };
   function make(type,variation) {
     if(isIndices(type)){
-      const variant=variation??rows.filter(q=>q.type===type).length;
-      const key=type+':'+variant;
+      const part=indicesCore.partInfo(type)?type:indicesCore.questionPart({type,eq:rows.find(q=>q.type===type)?.eq||'x^(1/2)'});
+      const variant=variation??indicesVariants.get(part)??0;
+      indicesVariants.set(part,variant+1);
       let question;
-      do {
-        question=indicesCore.generatedQuestion(type,variant,rand(1,2147483646));
-      } while(rows.some(q=>q.eq===question.eq)||question.eq===lastIndicesQuestions.get(key));
-      lastIndicesQuestions.set(key,question.eq);
+      do{question=indicesCore.generatedPartQuestion(part,variant,rand(1,2147483646));}
+      while(rows.some(q=>q.eq===question.eq)||question.eq===lastIndicesQuestions.get(part));
+      lastIndicesQuestions.set(part,question.eq);
       return question;
     }
     if(isSubject(type)){
@@ -2705,7 +2715,7 @@ mount.setMissionBusy=(busy,last)=>{
       else if(isSubject(r.type))q.innerHTML=(i+1)+'. &nbsp;'+lab.formatSubjectQuestion(r.eq);
       else if(r.eq.includes('/'))q.innerHTML=(i+1)+'. &nbsp;'+(isRational(r.type)?lab.formatMissionExpression(r.eq):lab.formatMissionEquation(r.eq));
       else q.textContent=(i+1)+'.  '+(r.type.startsWith('expand-')?displayExpansion(r.eq):r.eq);
-      if(isIndices(r.type))meta.textContent=names[r.type];
+      if(isIndices(r.type))meta.textContent=indicesCore.partInfo(indicesCore.questionPart(r))?.label||names[r.type];
       else if(isSubject(r.type)){
         const formula=lab.subjectQuestionInfo(r.type,r.eq);
         meta.textContent=names[r.type];
@@ -2713,7 +2723,21 @@ mount.setMissionBusy=(busy,last)=>{
       }else meta.textContent=names[r.type]+' · '+(isRational(r.type)?displayExpansion(r.display||rationalQuestion(r.eq).display):r.type.startsWith('expand-')?polynomial(r.x):'x = '+number(r.x));
       data.append(q,meta);
       const btn = document.createElement('button');btn.type='button';btn.className='cursor-interaction';btn.textContent='Replace';btn.setAttribute('aria-label','Replace question '+(i+1));
-      btn.addEventListener('click',()=>{const replacement=unique(r.type,r.variant);if(!replacement){message('All formulas for this level are already in the mission.',true);return;}rows[i]=replacement;review();status('Draft · Question '+(i+1)+' replaced');pick('list').children[i].querySelector('button:last-child').focus();});
+      btn.addEventListener('click',()=>{
+        let replacement;
+        if(isIndices(r.type))replacement=unique(indicesCore.questionPart(r),(r.variant??0)+1);
+        else{
+          const shape=q=>q.eq.replace(/\d+(?:\.\d+)?/g,'#').replace(/\s/g,'');
+          const seen=replaceForms.get(i)||new Set();seen.add(shape(r));
+          const candidates=isSubject(r.type)?lab.subjectQuestions(r.type).map(q=>({type:q.type,eq:q.eq})):Array.from({length:64},()=>{try{return make(r.type);}catch{return null;}}).filter(Boolean);
+          const available=candidates.filter(q=>!rows.some(row=>row.eq===q.eq));
+          if(!available.some(q=>!seen.has(shape(q))))seen.clear();
+          replacement=available.find(q=>!seen.has(shape(q)));
+          if(replacement)seen.add(shape(replacement));replaceForms.set(i,seen);
+        }
+        if(!replacement){message('All formulas for this level are already in the mission.',true);return;}
+        rows[i]=replacement;review();status('Draft · Question '+(i+1)+' replaced');pick('list').children[i].querySelector('button:last-child').focus();
+      });
       const edit=document.createElement('button');
       edit.type='button';edit.textContent='Edit';edit.setAttribute('aria-label','Edit question '+(i+1));edit.onclick=()=>editEquation(i);
       const actions=document.createElement('div');actions.className='row';if(!isSubject(r.type)&&!isIndices(r.type))actions.append(edit);actions.append(btn);
@@ -2725,9 +2749,9 @@ mount.setMissionBusy=(busy,last)=>{
   function generate(){
     const pool=chosen();
     if(!pool.length){message('Select at least one question type.',true);return;}
-    rows=[];
+    rows=[];replaceForms.clear();
     for(let i=0;i<Number(pick('count').value);i++) rows.push(unique(pool[i%pool.length]));
-    rows.sort((a,b)=>Object.keys(names).indexOf(a.type)-Object.keys(names).indexOf(b.type));
+    rows.sort((a,b)=>family()==='indices'?indicesCore.practiceParts.findIndex(p=>p.id===a.part)-indicesCore.practiceParts.findIndex(p=>p.id===b.part):Object.keys(names).indexOf(a.type)-Object.keys(names).indexOf(b.type));
     lastMix=mix();message('');review();status('Draft · Questions generated');
   }
   function show(name){if(name!=='preview'){lab.closeMathKeyboard();indices.deactivate();indicesMount.hidden=true;}views.forEach(v=>v.hidden=v.dataset.view!==name);}
@@ -3040,6 +3064,8 @@ mount.setMissionBusy=(busy,last)=>{
     setFamily(kind);
     message(lastMix===mix()?'':'Generate questions to start this mission type.');
   };
+  pick('indices-all').onclick=()=>{pick('types-indices').querySelectorAll('input').forEach(input=>input.checked=true);message('All Indices parts selected. Choose at least '+indicesCore.practiceParts.length+' questions to include each part.');};
+  pick('indices-clear').onclick=()=>{pick('types-indices').querySelectorAll('input').forEach(input=>input.checked=false);message('Choose the parts to include.');};
   pick('generate').onclick=generate;
   [...types,pick('count')].forEach(el=>el.addEventListener('change',()=>message(lastMix===mix()?'':'Generate questions to apply changes.')));
   pick('preview').onclick=()=>{if(ready(true)){resetQuestionNavigation();expansionWork.clear();lab.resetFractionMission();lab.resetSubjectMission();index=0;show('preview');preview();pick('back').focus();}};
@@ -3091,12 +3117,12 @@ mount.setMissionBusy=(busy,last)=>{
       generate();
       try {
         const d=topicDrafts.get(key)||JSON.parse(localStorage.getItem(key));
-        if(!d||!(d.questions?.length>=1&&d.questions.length<=10)||!Array.isArray(d.selected))return;
+        if(!d||!(d.questions?.length>=1&&d.questions.length<=(initialFamily==='indices'?20:10))||!Array.isArray(d.selected))return;
         pick('title').value=d.title;pick('coins').value=d.coins;pick('hints').checked=d.hints;pick('release').value=d.release||'';
         pick('count').value=d.count||d.questions.length;
         pick('working-mode').value=d.mode==='guided'?'guided':'unguided';
         setFamily((expressionType(initialFamily)||initialFamily==='subject'||initialFamily==='indices')?initialFamily:d.family==='fraction'?'fraction':'whole');
-        activeTypes().forEach(el=>el.checked=d.selected.includes(el.value));
+        activeTypes().forEach(el=>el.checked=d.selected.includes(el.value)||(d.selected.includes('indices-8')&&['indices-unit','indices-general'].includes(el.value))||(d.selected.includes('indices-9')&&el.value.startsWith('indices-')&&indicesCore.partInfo(el.value)?.type==='indices-9'));
         rows=d.questions;lastMix=d.lastMix??mix();review();
         this.savedClass=d.className;
         if(pick('class').tagName==='INPUT')pick('class').value=d.className;
@@ -3124,7 +3150,7 @@ mount.setMissionBusy=(busy,last)=>{
       pick('count').value=m.questions.length;
       pick('working-mode').value=m.mode==='guided'?'guided':'unguided';
       setFamily(m.questions.some(r=>isIndices(r.type))?'indices':m.questions.some(r=>isSubject(r.type))?'subject':m.questions.some(r=>isRational(r.type))?'rational':m.questions.some(r=>r.type.startsWith('expand-'))?'expand':m.questions.some(r=>r.type.startsWith('fraction-'))?'fraction':'whole');
-      activeTypes().forEach(el=>el.checked=m.questions.some(r=>r.type===el.value));
+      activeTypes().forEach(el=>el.checked=m.questions.some(r=>isIndices(r.type)?indicesCore.questionPart(r)===el.value:r.type===el.value));
       rows=m.questions.map(r=>({...r}));
       for(const [i,r] of rows.entries()){
         if(isSubject(r.type)&&!lab.subjectQuestionInfo(r.type,r.eq)?.balance)rows[i]=unique(r.type)||r;
@@ -3165,5 +3191,5 @@ mount.setMissionBusy=(busy,last)=>{
 <script src="config.js"></script>
 <script src="vendor/supabase.js"></script>
 <script src="town-art.js?v=fantasy-costumes-1"></script>
-<script src="app.js?v=indices-3"></script>
+<script src="app.js?v=parts-1"></script>
 </body></html>

@@ -302,7 +302,7 @@ function storedQuestion(item) {
     if (node.k === 'sign') return node.sign + show(node.v);
     if (node.k === 'root') return String.raw`\sqrt[${plain(node.n)}]{${plain(node.v)}}`;
     if (node.k === '^') return `${show(node.a)}^{${plain(node.b)}}`;
-    if (node.k === '/') return String.raw`\frac{${plain(node.a)}}{${plain(node.b)}}`;
+    if (node.k === '/') return ungroup(node.a).k==='/'&&ungroup(node.b).k==='/'?plain(node.a)+String.raw`\div `+plain(node.b):String.raw`\frac{${plain(node.a)}}{${plain(node.b)}}`;
     if (node.k === '*') {
       const right = ungroup(node.b);
       const adjacent = right.k === 'v' || right.k === '^' && ungroup(right.a).k === 'v';
@@ -354,6 +354,96 @@ function storedQuestion(item) {
   };
 }
 
+const practiceParts=[
+ ...Array.from({length:7},(_,i)=>({id:'indices-'+(i+1),type:'indices-'+(i+1),label:['Multiply powers','Divide powers','Power of a power','Power of a product','Power of a quotient','Zero indices','Negative indices'][i],forms:[1,2,1,1,1,4,3][i]})),
+ {id:'indices-unit',type:'indices-8',label:'Rational indices · ±1/n',forms:8},
+ {id:'indices-general',type:'indices-8',label:'Rational indices · ±m/n',forms:8},
+ {id:'indices-multiply',type:'indices-9',label:'Mixed · fraction × fraction',forms:1},
+ {id:'indices-divide',type:'indices-9',label:'Mixed · fraction ÷ fraction',forms:3},
+ {id:'indices-power-product',type:'indices-9',label:'Mixed · power × fraction',forms:1},
+ {id:'indices-power',type:'indices-9',label:'Mixed · power of a fraction',forms:3},
+ {id:'indices-zero-mixed',type:'indices-9',label:'Mixed · zero-index combinations',forms:4}
+];
+const partInfo=id=>practiceParts.find(p=>p.id===id);
+const normaliseInput=source=>String(source).replace(/[\u200b\u200c\u200d\ufeff]/g,'').trim();
+function answerForm(q){return q.type==='indices-8'&&!/sqrt|root/.test(q.eq||q.ascii||'')?'radical':'index';}
+function instruction(q){return answerForm(q)==='radical'?'Rewrite the following in radical form.':'Simplify the following, leaving your answer in positive index form.';}
+function generatedPartQuestion(part,variant,seed){
+ const info=partInfo(part);
+ if(!info||!Number.isInteger(variant)||variant<0||variant>1000000000||!Number.isInteger(seed)||seed<1||seed>2147483646)throw Error('Invalid Indices practice settings.');
+ const form=variant%info.forms;
+ let q;
+ if(/^indices-[1-7]$/.test(part))q=generatedQuestion(part,form,seed);
+ else if(part==='indices-multiply')q=generatedQuestion('indices-9',0,seed);
+ else if(part==='indices-divide')q=generatedQuestion('indices-9',1+form,seed);
+ else if(part==='indices-power-product')q=generatedQuestion('indices-9',7,seed);
+ else if(part==='indices-power')q=generatedQuestion('indices-9',[4,5,6][form],seed);
+ else{
+  let state=seed;
+  const draw=(lo,hi)=>{state=state*48271%2147483647;return lo+state%(hi-lo+1)};
+  const p=draw(2,8),r=draw(2,6),choice=draw(1,4);draw(1,4);
+  const c=draw(2,9),d=draw(2,7);draw(2,7);draw(2,6);draw(2,6);
+  let degree=draw(2,5);
+  const [v,w,z]=[['x','y','z'],['y','z','x'],['z','x','y'],['a','b','c'],['b','c','a'],['c','a','b']][draw(0,5)];
+  let expression;
+  if(part==='indices-zero-mixed'){
+   expression=form===0?v+'^0':form===1?`(${c}*${v})^0`:form===2?`(${c}*${v}*${w}/${z})^0`:generatedQuestion('indices-9',9,seed).eq;
+  }else{
+   if(part==='indices-general'&&degree===2)degree=3;
+   const numerators=Array.from({length:degree-2},(_,i)=>i+2).filter(n=>rat(n,degree).d===BigInt(degree));
+   const m=part==='indices-unit'?1:numerators[(choice-1)%numerators.length];
+   const numeratorPower=1+p%(degree-1),denominatorPower=1+r%(degree-1);
+   const top=(1+c%5)**degree,bottom=(1+d%5)**degree;
+   const base=form%2?`${top}*${v}^${numeratorPower}/(${bottom}*${w}^${denominatorPower})`:v;
+   if(form<4)expression=`(${base})^(${form>=2?'-':''}${m}/${degree})`;
+   else{
+    const radical=`root(${m===1?'('+base+')':'(('+base+')^'+m+')'},${degree})`;
+    expression=form>=6?'1/'+radical:radical;
+   }
+  }
+  q=storedQuestion({type:info.type,eq:expression});
+ }
+ const {expected,ascii,...content}=q;
+ return {...content,type:info.type,part,variant,seed,generator:3,answerForm:answerForm(q)};
+}
+function questionPart(q){
+ if(partInfo(q.part))return q.part;
+ if(q.type!=='indices-8'&&q.type!=='indices-9')return q.type;
+ if(q.type==='indices-8'){
+  const fraction=/\^\(\s*(-?\d+)\s*\/\s*\d+\s*\)/.exec(q.eq);
+  if(fraction)return Math.abs(Number(fraction[1]))===1?'indices-unit':'indices-general';
+  return /\^[2-9]/.test(q.eq)?'indices-general':'indices-unit';
+ }
+ const un=n=>n.k==='group'?un(n.v):n,tree=un(readShape(q.eq));
+ if(/\^0(?:\D|$)/.test(q.eq))return 'indices-zero-mixed';
+ if(tree.k==='*'&&[un(tree.a),un(tree.b)].some(n=>n.k==='^'))return 'indices-power-product';
+ if(tree.k==='/'&&un(tree.a).k==='/'&&un(tree.b).k==='/')return 'indices-divide';
+ if(tree.k==='*')return 'indices-multiply';
+ return 'indices-power';
+}
+function radicalIssue(source){
+ let hasRoot=false;
+ const un=n=>n.k==='group'?un(n.v):n;
+ function visit(node){
+  const n=un(node);
+  if(n.k==='root'){
+   const value=parse(shapeSource(n.n));
+   if(Object.values(value.e).some(e=>e.n)||value.c.d!==1n||value.c.n<2n||value.c.n>32n)throw Error();
+   hasRoot=true;visit(n.v);return;
+  }
+  if(n.k==='^'){
+   const value=parse(shapeSource(n.b));
+   if(Object.values(value.e).some(e=>e.n)||value.c.d!==1n||value.c.n<0n)throw Error();
+   visit(n.a);return;
+  }
+  if(n.k==='sign'){visit(n.v);return;}
+  if(n.a)visit(n.a);if(n.b)visit(n.b);
+ }
+ try{visit(readShape(source));if(!hasRoot)throw Error();return null;}
+ catch{return 'Write an equivalent radical form using roots and positive integer powers, with a reciprocal for negative indices.';}
+}
+function shapeSource(n){return n.k==='n'||n.k==='v'?n.v:n.k==='group'?'('+shapeSource(n.v)+')':n.k==='sign'?n.sign+'('+shapeSource(n.v)+')':n.k==='root'?'root('+shapeSource(n.v)+','+shapeSource(n.n)+')':'('+shapeSource(n.a)+n.k+shapeSource(n.b)+')';}
+
 function generate(level, index) {
   return generateFromSeed(level, index, randint(1, 2147483646));
 }
@@ -393,9 +483,11 @@ function finalIssue(source,rootOnly=false){
  }catch{return 'Simplify powers, roots and number factors; use positive, reduced indices and one term for each letter.';}
 }
 function check(source,q){
+ source=normaliseInput(source);
  const expected=q.expected||parse(q.ascii||q.eq),value=parse(source);
  if(!eq(value,expected))throw Error('Check the coefficient and powers of each letter.');
- const issue=finalIssue(source,q.rootOnly);
+ const form=answerForm(q);
+ const issue=form==='radical'?radicalIssue(source):/sqrt|root|√/.test(source)?'Write the answer in positive index form rather than radical form.':finalIssue(source,false);
  return {final:!issue,issue,value:signature(value)};
 }
 
@@ -406,5 +498,5 @@ function asciiMath(source,compactProducts=false){
  return '<math xmlns="http://www.w3.org/1998/Math/MathML">'+show(readShape(source))+'</math>';
 }
 
-global.AlgebraTownIndices={parse,eq,generate,generatedQuestion,storedQuestion,texMath,answerTex,signature,check,finalIssue,asciiMath,titles:["Law 1 · Multiply powers", "Law 2 · Divide powers", "Law 3 · Power of a power", "Law 4 · Power of a product", "Law 5 · Power of a quotient", "Zero indices", "Negative indices", "Rational indices", "Mixed practice"]};
+global.AlgebraTownIndices={practiceParts,partInfo,generatedPartQuestion,questionPart,normaliseInput,answerForm,instruction,parse,eq,generate,generatedQuestion,storedQuestion,texMath,answerTex,signature,check,finalIssue,asciiMath,titles:["Law 1 · Multiply powers", "Law 2 · Divide powers", "Law 3 · Power of a power", "Law 4 · Power of a product", "Law 5 · Power of a quotient", "Zero indices", "Negative indices", "Rational indices", "Mixed practice"]};
 })(typeof window==='undefined'?globalThis:window);

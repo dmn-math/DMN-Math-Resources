@@ -922,12 +922,12 @@
       if(publishing)return;
       publishing=true;publishButton.disabled=true;
       try {
-        await rpc(draft.family==='indices'?'mm_publish_indices_mission':'mm_publish_mission',{
+        await rpc(draft.family==='indices'?(draft.questions.some(q=>q.generator===3)?'mm_publish_indices_parts_mission':'mm_publish_indices_mission'):'mm_publish_mission',{
           p_class:draft.className,p_title:draft.title,p_coins:draft.coins,p_hints:draft.hints,
           p_questions:draft.questions,p_release_at:draft.releaseAt,p_mode:draft.mode
         });
       } catch(error){
-        builder.missionBuilder.publishError(error.message);
+        builder.missionBuilder.publishError(draft.questions.some(q=>q.generator===3)&&/mm_publish_indices_parts_mission|schema cache|PGRST202/i.test(error.message)?'To publish the new Indices parts, run algebra-town-indices-practice-parts.sql in your Supabase SQL Editor, then publish again.':error.message);
         return;
       } finally { publishButton.disabled=false;publishing=false; }
       builder.missionBuilder.published(Boolean(draft.releaseAt));
