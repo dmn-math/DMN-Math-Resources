@@ -7,9 +7,9 @@
 <link rel="apple-touch-icon" href="art/algebra-town-icon.png?v=hut-1" sizes="180x180">
 <link rel="stylesheet" href="app.css?v=indices-1">
 <link rel="stylesheet" href="math-editor.css?v=shared-1" data-math-editor-style>
-<script src="math-brackets.js?v=cursor-1"></script>
+<script src="math-brackets.js?v=order-1"></script>
 <script src="subject-catalog.js?v=2"></script>
-<script src="indices-core.js?v=unit-notation-1"></script><script src="indices-catalog.js?v=1"></script><script src="indices-ui.js?v=cursor-1"></script>
+<script src="indices-core.js?v=unit-notation-1"></script><script src="indices-catalog.js?v=1"></script><script src="indices-ui.js?v=order-1"></script>
 </head><body><div id="missions-app">
   <header class="mm-header">
     <div class="mm-brand">
@@ -943,6 +943,7 @@ const newMathFraction=(numerator=[newMathText('')],denominator=[newMathText('')]
 const newMathRoot=(radicand=[newMathText('')],degree=null)=>({kind:'root',id:'r'+(++mathTokenId),radicand,degree});
 const newMathPower=(exponent=[newMathText('')])=>({kind:'power',id:'p'+(++mathTokenId),exponent});
 const newMathGroup=(inside=[newMathText('')],closed=true)=>({kind:'group',id:'g'+(++mathTokenId),inside,closed});
+const mathBracketAdapter={newText:newMathText,newGroup:()=>newMathGroup([],false),caretKey:'caret',slots:node=>node.kind==='fraction'?['numerator','denominator']:node.kind==='root'?['radicand','degree']:node.kind==='power'?['exponent']:[]};
 function normaliseMathTokens(tokens,focus){
   const out=[];
   for(const t of tokens){
@@ -1217,7 +1218,7 @@ function handleMathKey(event,id){
   if(event.key==='Backspace'&&atStart){event.preventDefault();moveMathFocus(id,-1);}
 }
 function renderMathTree(focusId,caret){
-  let editor=$(mathEditorHost);if(!editor)return;const focus={id:focusId||activeMathId,caret};mathTree=normaliseMathTokens(mathTree,focus);activeMathId=focus.id;editor.dataset.mathLevel='';editor.innerHTML=mathEditorHTML(mathTree);bindMathPowers(editor);
+  let editor=$(mathEditorHost);if(!editor)return;const focus={id:focusId||activeMathId,caret};mathTree=window.MathBracketLayout.reconcile(mathTree,mathBracketAdapter,focus);mathTree=normaliseMathTokens(mathTree,focus);activeMathId=focus.id;editor.dataset.mathLevel='';editor.innerHTML=mathEditorHTML(mathTree);bindMathPowers(editor);
   editor.onclick=e=>{
     if(!labKeyboardDevice||e.target.tagName==='INPUT')return;
     const gap=e.target.closest('[data-math-gap]');

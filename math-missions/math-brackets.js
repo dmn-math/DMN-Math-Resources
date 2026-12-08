@@ -33,6 +33,22 @@ ${scope} [data-math-empty-gap]::after{content:"";position:absolute;left:0;top:0;
   const descent=Number.isFinite(m.actualBoundingBoxDescent)?m.actualBoundingBoxDescent:size*.2;
   return {top:y-ascent,bottom:y+descent};
  }
+ function emptyBounds(container){
+  // An empty input can have a different baseline from painted text on Safari.
+  // Use the neighbouring mathematical level, never a neighbouring exponent.
+  const group=container.hasAttribute('data-math-group-content')?container.parentElement:null;
+  const level=group?.parentElement.closest('[data-math-level]')||container;
+  const ownInk=container.querySelector('.index-ink,.math-token-ink'),reference=ownInk||container;
+  const neighbours=[...level.querySelectorAll('.index-ink,.math-token-ink')].filter(ink=>
+   ink.textContent.trim()&&!group?.contains(ink)&&ink.closest('[data-math-level]')===level&&
+   ink.closest('.index-power,.editing-power')===container.closest('.index-power,.editing-power')&&ink.getClientRects().length);
+  const r=container.getBoundingClientRect();
+  neighbours.sort((a,b)=>Math.abs(a.getBoundingClientRect().left-r.left)-Math.abs(b.getBoundingClientRect().left-r.left));
+  const neighbour=neighbours[0],anchor=neighbour||container;
+  const axis=glyphBounds(anchor,'=',baseline(anchor)),height=glyphBounds(reference,'5',0);
+  const centre=(axis.top+axis.bottom)/2,half=(height.bottom-height.top)/2;
+  return {top:centre-half,bottom:centre+half};
+ }
  function visibleBounds(container,before=null){
   const boxes=[],precedes=el=>!before||Boolean(el.compareDocumentPosition(before)&Node.DOCUMENT_POSITION_FOLLOWING);
   for(const ink of container.querySelectorAll('.index-ink,.math-token-ink')){
@@ -48,7 +64,7 @@ ${scope} [data-math-empty-gap]::after{content:"";position:absolute;left:0;top:0;
   for(const el of container.querySelectorAll('.index-root-sign svg,.root-sign svg,[data-math-fence] svg,[data-math-local-close] svg')){
    if(!precedes(el)||before?.contains(el))continue;const r=el.getBoundingClientRect();if(r.width&&r.height)boxes.push({top:r.top,bottom:r.bottom});
   }
-  if(!boxes.length){const ink=container.querySelector('.index-ink,.math-token-ink')||container;return glyphBounds(ink,'5',baseline(ink));}
+  if(!boxes.length)return emptyBounds(container);
   return {top:Math.min(...boxes.map(b=>b.top)),bottom:Math.max(...boxes.map(b=>b.bottom))};
  }
  function position(shape,anchor,bounds){const r=anchor.getBoundingClientRect();shape.style.top=(bounds.top-r.top)+'px';shape.style.height=Math.max(1,bounds.bottom-bounds.top)+'px';}
@@ -68,5 +84,47 @@ ${scope} [data-math-empty-gap]::after{content:"";position:absolute;left:0;top:0;
   }
   options.sort((a,b)=>a.distance-b.distance||a.area-b.area);return options[0]?.id||null;
  }
- global.MathBracketLayout={install,layout,visibleBounds,boundaryAt,svg};
+ function reconcile(nodes,adapter,focus){
+  // Rebuild fences in their final left-to-right order. Fractions, roots and
+  // exponents are separate scopes, so a local ')' cannot close an outer fence.
+  const stream=[],originalFocus=focus?.id,caretKey=adapter.caretKey;
+  function textParts(node){
+   const value=node.value,position=focus?.id===node.id?(focus[caretKey]??value.length):null;
+   let start=0,first=true;
+   const part=end=>{
+    const text=first?node:adapter.newText('');first=false;text.value=value.slice(start,end);
+    if(originalFocus===node.id&&position!==null&&position>=start&&position<=end){focus.id=text.id;focus[caretKey]=position-start;}
+    stream.push(text);
+   };
+   for(let i=0;i<value.length;i++)if(value[i]==='('||value[i]===')'){
+    part(i);stream.push({fence:value[i]});start=i+1;
+   }
+   part(value.length);
+  }
+  function flatten(list){
+   for(const node of list){
+    if(node.kind==='group'){
+     const closed=node.closed;stream.push({fence:'(',group:node});flatten(node.inside);
+     if(closed)stream.push({fence:')'});
+    }else if(node.kind==='text')textParts(node);
+    else{
+     for(const slot of adapter.slots(node))if(Array.isArray(node[slot]))node[slot]=reconcile(node[slot],adapter,focus);
+     stream.push(node);
+    }
+   }
+  }
+  flatten(nodes);
+  const out=[],stack=[];let target=out;
+  for(const item of stream){
+   if(item.fence==='('){
+    const group=item.group||adapter.newGroup();group.inside=[];group.closed=false;
+    target.push(group);stack.push({group,parent:target});target=group.inside;
+   }else if(item.fence===')'){
+    if(stack.length){const entry=stack.pop();entry.group.closed=true;target=entry.parent;}
+    else target.push(adapter.newText(')'));
+   }else target.push(item);
+  }
+  return out;
+ }
+ global.MathBracketLayout={install,layout,visibleBounds,boundaryAt,svg,reconcile};
 })(window);
