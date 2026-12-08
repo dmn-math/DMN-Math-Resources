@@ -20,6 +20,23 @@ function texMath(tex) {
   const row = content => '<mrow>' + content + '</mrow>';
   const fence = symbol => '<mo fence="true" stretchy="true" symmetric="true">' + symbol + '</mo>';
 
+  // Omit multiplicative coefficients of 1 in each row, without touching a
+  // standalone 1 in a fraction or the numerator of a rational exponent.
+  const unit = html => html.replace(/<\/?mrow>/g, '') === '<mn>1</mn>';
+  const algebra = html => /<mi>/.test(html || '');
+  function products(parts) {
+    const out = [];
+    for (let i = 0; i < parts.length; i++) {
+      const part = parts[i], next = parts[i + 1];
+      if (unit(part) && algebra(next)) continue;
+      if (unit(part) && next === '<mo>×</mo>' && algebra(parts[i + 2])) { i++; continue; }
+      if (part === '<mo>×</mo>' && unit(next || '') && algebra(out.at(-1))) { i++; continue; }
+      if (unit(part) && algebra(out.at(-1))) continue;
+      out.push(part);
+    }
+    return out.join('');
+  }
+
   function group() {
     if (tex[cursor] !== '{') return atom();
     cursor++;
@@ -79,14 +96,15 @@ function texMath(tex) {
       } else if (tex[cursor] === '^') {
         cursor++;
         const base = parts.pop() || '<mi>?</mi>';
-        parts.push('<msup>' + base + group() + '</msup>');
+        const exponent = group();
+        parts.push(unit(exponent) ? base : '<msup>' + base + exponent + '</msup>');
       } else if (tex[cursor] === '{') {
         parts.push(group());
       } else {
         parts.push(atom());
       }
     }
-    return parts.join('');
+    return products(parts);
   }
 
   const label = tex.replaceAll('&', '&amp;').replaceAll('"', '&quot;').replaceAll('<', '&lt;');
