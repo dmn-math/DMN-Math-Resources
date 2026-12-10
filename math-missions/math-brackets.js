@@ -46,10 +46,22 @@ ${scope} [data-math-empty-gap]>:is(.math-cell-caret,.index-caret){left:0!importa
    ink.closest('.index-power,.editing-power')===container.closest('.index-power,.editing-power')&&ink.getClientRects().length);
   const r=container.getBoundingClientRect();
   neighbours.sort((a,b)=>Math.abs(a.getBoundingClientRect().left-r.left)-Math.abs(b.getBoundingClientRect().left-r.left));
-  const neighbour=neighbours[0],anchor=neighbour||container;
+  const neighbour=neighbours[0];
+  // The empty ink span has the same text baseline it will use once a digit is typed.
+  if(!neighbour&&group&&ownInk?.getClientRects().length)return glyphBounds(ownInk,'5',baseline(ownInk));
+  const anchor=neighbour||container;
   const axis=glyphBounds(anchor,'=',baseline(anchor)),height=glyphBounds(reference,'5',0);
   const centre=(axis.top+axis.bottom)/2,half=(height.bottom-height.top)/2;
   return {top:centre-half,bottom:centre+half};
+ }
+ function alignBracketCaret(input,caret){
+  const shell=input.parentElement,inside=shell.parentElement;
+  if(!inside.hasAttribute('data-math-group-content')||shell.hasAttribute('data-math-empty-gap'))return;
+  const ink=shell.querySelector('.index-ink,.math-token-ink');
+  if(!ink||!caret.getClientRects().length)return;
+  const bounds=input.value?glyphBounds(ink,'5',baseline(ink)):emptyBounds(inside);
+  const centre=(bounds.top+bounds.bottom)/2;
+  caret.style.top=(centre-shell.getBoundingClientRect().top-caret.getBoundingClientRect().height/2)+'px';
  }
  function visibleBounds(container,before=null){
   const boxes=[],precedes=el=>!before||Boolean(el.compareDocumentPosition(before)&Node.DOCUMENT_POSITION_FOLLOWING);
@@ -135,5 +147,5 @@ ${scope} [data-math-empty-gap]>:is(.math-cell-caret,.index-caret){left:0!importa
   }
   return out;
  }
- global.MathBracketLayout={install,layout,visibleBounds,boundaryAt,svg,reconcile};
+ global.MathBracketLayout={install,layout,visibleBounds,alignBracketCaret,boundaryAt,svg,reconcile};
 })(window);

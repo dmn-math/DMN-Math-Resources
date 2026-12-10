@@ -7,10 +7,10 @@
 <link rel="apple-touch-icon" href="art/algebra-town-icon.png?v=hut-1" sizes="180x180">
 <link rel="stylesheet" href="app.css?v=indices-1">
 <link rel="stylesheet" href="math-editor.css?v=shared-1" data-math-editor-style>
-<script src="math-brackets.js?v=caret-1"></script>
+<script src="math-brackets.js?v=caret-2"></script>
 <script src="math-keyboard.js?v=1"></script>
 <script src="subject-catalog.js?v=2"></script>
-<script src="indices-core.js?v=unit-notation-1"></script><script src="indices-catalog.js?v=1"></script><script src="indices-ui.js?v=caret-1"></script>
+<script src="indices-core.js?v=unit-notation-1"></script><script src="indices-catalog.js?v=1"></script><script src="indices-ui.js?v=caret-2"></script>
 </head><body><div id="missions-app">
   <header class="mm-header">
     <div class="mm-brand">
@@ -1449,6 +1449,7 @@ function labKeyboardCaret(){
   caret.style.left=(local?rect.left-shell.left:rect.left)+Math.max(1,Math.min(left,rect.width-2))+'px';
   caret.style.top=((local?rect.top-shell.top:rect.top)+(rect.height-height)/2)+'px';
   caret.style.height=height+'px';caret.hidden=false;
+  if(local)window.MathBracketLayout.alignBracketCaret(input,caret);
 }
 let labCaretFrame=0;
 function labKeyboardScheduleCaret(){

@@ -79,7 +79,17 @@ function renderNodes(nodes,context='answer'){
 }
 function paintInk(input){const ink=input.parentElement?.querySelector('.index-ink');if(!ink)return;ink.replaceChildren(...[...input.value].map(char=>{const span=document.createElement('span');span.className=/[a-z]/i.test(char)?'index-letter':/\d/.test(char)?'index-number':'index-symbol';if(char===')'){span.dataset.mathLocalClose='';span.innerHTML=window.MathBracketLayout.svg('right');}else span.textContent=char==='*'?'×':char==='-'?'−':char;return span}))}
 function resizeCell(input){const location=locate(input.dataset.mathId);input.parentElement?.toggleAttribute('data-math-empty-gap',!input.value&&location?.nodes.length>1);paintInk(input);const ink=input.parentElement?.querySelector('.index-ink');input.style.width=Math.max(8,Math.ceil(ink?.getBoundingClientRect().width||0)+2)+'px'}
-function syncCaret(input){const wrap=input.parentElement;if(!wrap)return;const chars=[...wrap.querySelector('.index-ink').children];let left=1;for(let i=0;i<Math.min(input.selectionStart??input.value.length,chars.length);i++)left+=chars[i].getBoundingClientRect().width;wrap.style.setProperty('--caret-left',left+'px');$('math-response').querySelectorAll('.index-cell.is-active').forEach(el=>el.classList.remove('is-active'));wrap.classList.add('is-active')}
+function syncCaret(input){
+ const wrap=input.parentElement;
+ if(!wrap)return;
+ const chars=[...wrap.querySelector('.index-ink').children];
+ let left=1;
+ for(let i=0;i<Math.min(input.selectionStart??input.value.length,chars.length);i++)left+=chars[i].getBoundingClientRect().width;
+ wrap.style.setProperty('--caret-left',left+'px');
+ $('math-response').querySelectorAll('.index-cell.is-active').forEach(el=>el.classList.remove('is-active'));
+ wrap.classList.add('is-active');
+ window.MathBracketLayout.alignBracketCaret(input,wrap.querySelector('.index-caret'));
+}
 function focusCell(id,position){const input=$('math-response').querySelector(`[data-math-id="${id}"]`);if(!input)return;input.parentElement.classList.remove('is-collapsed');input.focus({preventScroll:true});const caret=position===undefined?input.value.length:Math.min(position,input.value.length);input.setSelectionRange(caret,caret);syncCaret(input)}
 function normaliseEditorNodes(nodes,focus){
  const out=[];
