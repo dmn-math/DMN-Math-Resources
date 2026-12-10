@@ -1,25 +1,217 @@
-/* Shared structured notation: fractions and roots reserve their full ink height. */
-:is(#free-input,#simp-input,#subject-input,#expansion-input).structured-math-editor{display:block;white-space:nowrap;line-height:1.5;overflow:auto}
-:is(#free-input,#simp-input,#subject-input,#expansion-input).structured-math-editor .math-token-shell{display:inline-flex;vertical-align:baseline;max-width:none}
-:is(#free-input,#simp-input,#subject-input,#expansion-input).structured-math-editor .math-token-ink{overflow:visible}
-:is(#free-input,#simp-input,#subject-input,#expansion-input).structured-math-editor .math-slot,:is(#free-input,#simp-input,#subject-input,#expansion-input).structured-math-editor .editing-group-content{display:block;white-space:nowrap;text-align:center;line-height:1.5;padding:.12em .1em;min-width:1.4em}
-:is(#free-input,#simp-input,#subject-input,#expansion-input).structured-math-editor .editing-fraction{display:inline-flex;flex-direction:column;vertical-align:middle;min-width:1.4em;max-width:none;font-size:.85em;line-height:1;margin:0 .1em}
-:is(#free-input,#simp-input,#subject-input,#expansion-input).structured-math-editor .editing-fraction>.math-slot{width:auto;max-width:none;min-width:1.4em}
-:is(#free-input,#simp-input,#subject-input,#expansion-input).structured-math-editor .numerator-slot{padding-bottom:.12em}
-:is(#free-input,#simp-input,#subject-input,#expansion-input).structured-math-editor .denominator-slot{padding-top:.12em}
-:is(#free-input,#simp-input,#subject-input,#expansion-input).structured-math-editor .editing-powered{display:inline-flex;align-items:baseline;vertical-align:baseline}
-:is(#free-input,#simp-input,#subject-input,#expansion-input).structured-math-editor .editing-base{display:inline-block;vertical-align:baseline}
-:is(#free-input,#simp-input,#subject-input,#expansion-input).structured-math-editor .editing-powered>.editing-power{display:inline-flex;align-self:auto;vertical-align:baseline;line-height:normal;font-size:.7em;margin:0;transform:translateY(-.6em)}
-:is(#free-input,#simp-input,#subject-input,#expansion-input).structured-math-editor .editing-group{display:inline-flex;vertical-align:middle;align-items:stretch}
-:is(#free-input,#simp-input,#subject-input,#expansion-input).structured-math-editor .math-bracket-side{display:inline-block;position:relative;align-self:stretch;width:.35em;min-height:1.3em;flex:none}
-:is(#free-input,#simp-input,#subject-input,#expansion-input).structured-math-editor .math-bracket-side svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
-:is(#free-input,#simp-input,#subject-input,#expansion-input).structured-math-editor .math-bracket-side path{fill:none;stroke:currentColor;stroke-width:1.5;vector-effect:non-scaling-stroke}
-:is(#free-input,#simp-input,#subject-input,#expansion-input).structured-math-editor .editing-radical{display:inline-flex;align-items:stretch;vertical-align:middle;margin:0 .12em}
-:is(#free-input,#simp-input,#subject-input,#expansion-input).structured-math-editor .editing-radical>.root-sign{display:block;width:.8em;min-height:1.3em;flex:none;align-self:stretch}
-:is(#free-input,#simp-input,#subject-input,#expansion-input).structured-math-editor .editing-radicand{display:block;text-align:center;white-space:nowrap;line-height:1.5;min-width:1.4em;padding:.12em .1em 0}
-:is(#free-input,#simp-input,#subject-input,#expansion-input).structured-math-editor .math-required .math-token-ink:empty::before{content:'□';color:#81907e;font-style:normal}
-:is(#free-input,#simp-input,#subject-input,#expansion-input).structured-math-editor .math-token-input{max-width:none}
-:is(#free-input,#simp-input,#subject-input,#expansion-input).structured-math-editor .editing-root-degree{position:relative;right:auto;top:auto;align-self:flex-start;margin:0 -.3em 0 -.1em;transform:translate(.1em,-.14em);font-size:.55em}
-.written-math{font-family:Cambria,"Times New Roman",serif;white-space:nowrap;overflow:visible;line-height:1.5}
-.accepted-working,.simp-right>.working-math{padding-block:.3em;overflow-x:auto}
-:is(#free-input,#simp-input,#subject-input,#expansion-input).structured-math-editor .editing-power .math-token-input{padding:0 1px;line-height:1.15}
+/* Working blanks use the same notation and focus styles in every mission. */
+:is(#math-response,#free-input,#simp-input,#subject-input,#expansion-input):is(.math-response,.structured-math-editor),
+:is(#response,.math-answer-source) {
+  box-sizing: border-box;
+  display: block;
+  width: 100%;
+  min-width: 0;
+  min-height: 75px;
+  padding: 27px 10px 8px;
+  border: 1px solid #bdcfc1;
+  border-radius: 9px;
+  background: #fff;
+  color: #1a4031;
+  font: normal 24px/1.5 Cambria, "STIX Two Math", "Times New Roman", serif;
+  white-space: nowrap;
+  overflow: auto;
+  cursor: text;
+}
+:is(#math-response,#free-input,#simp-input,#subject-input,#expansion-input):is(.math-response,.structured-math-editor):focus-within,
+:is(#response,.math-answer-source):focus {
+  outline: 3px solid #a382c4;
+  outline-offset: -1px;
+}
+:is(#math-response,#free-input,#simp-input,#subject-input,#expansion-input):is(.math-response,.structured-math-editor)[hidden],
+.math-answer-source[hidden] { display: none !important; }
+
+:is(#math-response,#free-input,#simp-input,#subject-input,#expansion-input):is(.math-response,.structured-math-editor) :is(.index-cell,.math-token-shell) {
+  display: inline-flex;
+  position: relative;
+  align-items: center;
+  vertical-align: baseline;
+  width: auto;
+  min-width: 8px;
+  min-height: 1.2em;
+  max-width: none;
+}
+:is(#math-response,#free-input,#simp-input,#subject-input,#expansion-input):is(.math-response,.structured-math-editor) :is(.index-cell,.math-token-shell)>input {
+  position: relative;
+  z-index: 1;
+  display: inline-block;
+  box-sizing: content-box;
+  flex: none;
+  width: 8px;
+  min-width: 8px !important;
+  max-width: none;
+  height: 1.2em !important;
+  min-height: 0 !important;
+  padding: 0;
+  margin: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  font: inherit !important;
+  color: transparent !important;
+  caret-color: transparent !important;
+  outline: none;
+  box-shadow: none;
+  text-align: left;
+}
+:is(#math-response,#free-input,#simp-input,#subject-input,#expansion-input):is(.math-response,.structured-math-editor) :is(.index-cell,.math-token-shell)>input[hidden] { display: none !important; }
+:is(#math-response,#free-input,#simp-input,#subject-input,#expansion-input):is(.math-response,.structured-math-editor) :is(.index-ink,.math-token-ink) {
+  position: absolute;
+  inset: 50% auto auto 0;
+  transform: translateY(-50%);
+  padding: 0;
+  font: inherit;
+  line-height: 1.2;
+  color: inherit;
+  text-align: left;
+  white-space: pre;
+  overflow: visible;
+  pointer-events: none;
+}
+:is(#math-response,#free-input,#simp-input,#subject-input,#expansion-input):is(.math-response,.structured-math-editor) :is(.index-letter,.math-token-ink var) { font-style: italic; }
+:is(#math-response,#free-input,#simp-input,#subject-input,#expansion-input):is(.math-response,.structured-math-editor) :is(.index-cell--required,.math-required)>:is(.index-ink,.math-token-ink):empty::before {
+  content: '□';
+  color: #809088;
+  font-style: normal;
+}
+:is(#math-response,#free-input,#simp-input,#subject-input,#expansion-input):is(.math-response,.structured-math-editor) :is(.index-cell--required,.math-required)>input { min-width: 1em !important; }
+
+:is(#math-response,#free-input,#simp-input,#subject-input,#expansion-input):is(.math-response,.structured-math-editor) :is(.index-caret,.math-cell-caret) {
+  position: absolute;
+  z-index: 4;
+  left: var(--math-caret-left,1px);
+  top: 10%;
+  height: 80%;
+  width: 2px;
+  pointer-events: none;
+  background: #246dcb;
+  animation: math-answer-caret-blink 1s steps(1,end) infinite;
+}
+:is(#math-response,#free-input,#simp-input,#subject-input,#expansion-input):is(.math-response,.structured-math-editor) .index-caret { display: none; }
+:is(#math-response,#free-input,#simp-input,#subject-input,#expansion-input):is(.math-response,.structured-math-editor) .index-cell.is-active:focus-within > .index-caret { display: block; }
+@keyframes math-answer-caret-blink { 50% { opacity: 0; } }
+
+:is(#math-response,#free-input,#simp-input,#subject-input,#expansion-input):is(.math-response,.structured-math-editor) :is(.index-fraction,.editing-fraction) {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: stretch;
+  vertical-align: middle;
+  margin: 0 .12em;
+  width: auto;
+  min-width: 1.5em;
+  max-width: none;
+  font-size: .85em;
+  line-height: 1;
+}
+:is(#math-response,#free-input,#simp-input,#subject-input,#expansion-input):is(.math-response,.structured-math-editor) :is(.index-slot,.math-slot,.editing-radicand,.editing-root-degree) {
+  display: block;
+  text-align: center;
+  white-space: nowrap;
+  width: auto;
+  max-width: none;
+  min-width: 0;
+  min-height: 1.18em;
+  padding: .12em;
+}
+:is(#math-response,#free-input,#simp-input,#subject-input,#expansion-input):is(.math-response,.structured-math-editor) :is(.index-numerator,.numerator-slot) {
+  border-bottom: 1.7px solid currentColor;
+}
+:is(#math-response,#free-input,#simp-input,#subject-input,#expansion-input):is(.math-response,.structured-math-editor) :is(.index-fraction,.editing-fraction)>:is(.index-slot,.math-slot) {
+  padding: .12em .12em .08em;
+}
+:is(#math-response,#free-input,#simp-input,#subject-input,#expansion-input):is(.math-response,.structured-math-editor) :is(.index-fraction,.editing-fraction)>:is(.index-denominator,.denominator-slot) {
+  padding: .12em .12em 0;
+}
+
+:is(#math-response,#free-input,#simp-input,#subject-input,#expansion-input):is(.math-response,.structured-math-editor) :is(.index-powered,.editing-powered) {
+  display: inline-flex;
+  align-items: baseline;
+  vertical-align: baseline;
+}
+:is(#math-response,#free-input,#simp-input,#subject-input,#expansion-input):is(.math-response,.structured-math-editor) :is(.index-base,.editing-base) {
+  display: inline-block;
+  vertical-align: baseline;
+}
+:is(#math-response,#free-input,#simp-input,#subject-input,#expansion-input):is(.math-response,.structured-math-editor) :is(.index-power,.editing-power) {
+  display: inline-flex;
+  align-self: auto;
+  vertical-align: baseline;
+  margin: 0;
+  transform: translateY(-.6em);
+  font: inherit;
+}
+:is(#math-response,#free-input,#simp-input,#subject-input,#expansion-input):is(.math-response,.structured-math-editor) :is(.index-power,.editing-power)>sup {
+  display: inline-block;
+  font-size: .7em;
+  line-height: normal;
+  vertical-align: baseline;
+}
+:is(#math-response,#free-input,#simp-input,#subject-input,#expansion-input):is(.math-response,.structured-math-editor) :is(.index-power,.editing-power) :is(.index-fraction,.editing-fraction) { font-size: .92em; }
+
+:is(#math-response,#free-input,#simp-input,#subject-input,#expansion-input):is(.math-response,.structured-math-editor) :is(.index-root,.editing-radical) {
+  position: relative;
+  display: inline-flex;
+  align-items: stretch;
+  vertical-align: middle;
+  margin: 0 .12em .08em .08em;
+  padding-top: .15em;
+}
+:is(#math-response,#free-input,#simp-input,#subject-input,#expansion-input):is(.math-response,.structured-math-editor) :is(.index-root-sign,.editing-radical>.root-sign) {
+  position: relative;
+  display: inline-flex;
+  width: .79em;
+  height: auto;
+  min-height: 1.36em;
+  flex: none;
+  align-self: stretch;
+  margin-right: -1px;
+  font-size: 1.25em;
+  line-height: 1;
+}
+:is(#math-response,#free-input,#simp-input,#subject-input,#expansion-input):is(.math-response,.structured-math-editor) :is(.index-root-sign,.editing-radical>.root-sign) svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+:is(#math-response,#free-input,#simp-input,#subject-input,#expansion-input):is(.math-response,.structured-math-editor) :is(.index-root-sign,.editing-radical>.root-sign) path {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+:is(#math-response,#free-input,#simp-input,#subject-input,#expansion-input):is(.math-response,.structured-math-editor) :is(.index-radicand,.editing-radicand) {
+  border-top: 2px solid currentColor;
+  padding: .12em .12em 0;
+  min-height: 1.25em;
+}
+:is(#math-response,#free-input,#simp-input,#subject-input,#expansion-input):is(.math-response,.structured-math-editor) .editing-radicand::before { content: none; }
+:is(#math-response,#free-input,#simp-input,#subject-input,#expansion-input):is(.math-response,.structured-math-editor) :is(.index-root-degree,.editing-root-degree) {
+  position: relative;
+  z-index: 1;
+  align-self: flex-start;
+  right: auto;
+  top: auto;
+  min-height: 0;
+  font-size: .55em;
+  line-height: 1;
+  margin: 0 -.3em 0 -.12em;
+  transform: translate(.16em,-.14em);
+}
+.written-math { font-family: Cambria, "Times New Roman", serif; white-space: nowrap; overflow: visible; line-height: 1.5; }
+.accepted-working,.simp-right>.working-math { padding-block: .3em; overflow-x: auto; }
+
+/* The guided fraction steps retain their individual multiplier fields. */
+:is(#simp-factor-denominator,input[data-simp-factor]) {
+  background: #fff;
+  color: #1a4031;
+}
+:is(#simp-factor-denominator,input[data-simp-factor]):focus {
+  outline: 3px solid #a382c4;
+  outline-offset: -1px;
+}

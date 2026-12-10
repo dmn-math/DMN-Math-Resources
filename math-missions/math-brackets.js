@@ -1,7 +1,7 @@
 /* Cursor-local fences and visible-ink bracket sizing, shared by every mission. */
 (function(global){'use strict';
  const canvas=document.createElement('canvas'),ctx=canvas.getContext('2d'),installed=new WeakSet();
- const scope=':is(.math-response,#free-input,#simp-input,#subject-input,#expansion-input)';
+ const scope=':is(#math-response,#free-input,#simp-input,#subject-input,#expansion-input):is(.math-response,.structured-math-editor)';
  const svg=side=>'<svg viewBox="0 0 12 40" preserveAspectRatio="none" aria-hidden="true"><path d="'+(side==='left'?'M11 0 C1 10 1 30 11 40':'M1 0 C11 10 11 30 1 40')+'"/></svg>';
  function install(root){
   if(installed.has(root))return;installed.add(root);
@@ -90,6 +90,37 @@ ${scope} [data-math-empty-gap]>:is(.math-cell-caret,.index-caret){left:0!importa
    for(const group of groups){const inside=group.querySelector(':scope > [data-math-group-content]'),bounds=visibleBounds(inside);for(const fence of group.querySelectorAll(':scope > [data-math-fence]'))position(fence.querySelector('svg'),fence,bounds);}
   }
  }
+ function layoutPowers(editor){
+  const structures='.index-fraction,.editing-fraction,.index-root,.editing-radical';
+  for(const wrapper of [...editor.querySelectorAll('.index-powered,.editing-powered')].reverse()){
+   wrapper.style.paddingTop='0px';wrapper.style.paddingBottom='0px';
+   const [base,power]=wrapper.children;
+   power.style.transform='translateY(-.6em)';
+   if(power.querySelector(structures)){
+    const b=base.getBoundingClientRect(),e=power.getBoundingClientRect();
+    const lift=Math.max(0,e.bottom-(b.top+b.height*.55));
+    power.style.transform=`translateY(calc(-.6em - ${lift}px))`;
+   }
+   const box=wrapper.getBoundingClientRect();
+   if(!box.height)continue;
+   const ink=wrapper.querySelectorAll('.index-base,.editing-base,.index-power,.editing-power,.index-ink,.math-token-ink,[data-math-group],'+structures);
+   const boxes=[box,...[...ink].map(node=>node.getBoundingClientRect()).filter(r=>r.width&&r.height)];
+   wrapper.style.paddingTop=Math.max(0,Math.ceil(box.top-Math.min(...boxes.map(r=>r.top))+2))+'px';
+   wrapper.style.paddingBottom=Math.max(0,Math.ceil(Math.max(...boxes.map(r=>r.bottom))-box.bottom+2))+'px';
+  }
+  layout(editor);
+ }
+ function keepAnswerVisible(field,keyboard,active){
+  if(keyboard.hidden||!field?.getClientRects().length)return;
+  const top=(window.visualViewport?.offsetTop||0)+12;
+  const bottom=keyboard.getBoundingClientRect().top-14;
+  if(bottom<=top)return;
+  let rect=field.getBoundingClientRect();
+  // A deeply nested expression can be taller than the room above the keyboard.
+  if(rect.height>bottom-top&&active?.getClientRects().length)rect=active.getBoundingClientRect();
+  if(rect.bottom>bottom)window.scrollBy({top:rect.bottom-bottom,behavior:'instant'});
+  else if(rect.top<top)window.scrollBy({top:rect.top-top,behavior:'instant'});
+ }
  function boundaryAt(editor,x,y){
   const options=[];
   for(const node of editor.querySelectorAll('[data-after-caret]')){
@@ -147,5 +178,5 @@ ${scope} [data-math-empty-gap]>:is(.math-cell-caret,.index-caret){left:0!importa
   }
   return out;
  }
- global.MathBracketLayout={install,layout,visibleBounds,alignBracketCaret,boundaryAt,svg,reconcile};
+ global.MathBracketLayout={install,layout,layoutPowers,keepAnswerVisible,visibleBounds,alignBracketCaret,boundaryAt,svg,reconcile};
 })(window);
