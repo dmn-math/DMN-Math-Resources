@@ -15,10 +15,12 @@ ${scope} [data-math-fence="right"]{left:auto;right:0}
 ${scope} [data-math-fence] svg,${scope} [data-math-local-close] svg{position:absolute;left:0;width:100%;overflow:visible}
 ${scope} [data-math-fence] path,${scope} [data-math-local-close] path{fill:none;stroke:currentColor;stroke-width:1.3;vector-effect:non-scaling-stroke}
 ${scope} [data-math-local-close]{position:relative;display:inline-block;width:.35em;min-width:.35em;font-style:normal}
-${scope} [data-math-empty-gap]{display:inline-block!important;position:relative;width:0!important;min-width:0!important;max-width:0!important;padding:0!important;margin:0!important;height:1.2em;vertical-align:baseline}
-${scope} [data-math-empty-gap]>input{position:absolute!important;left:0;top:0;width:0!important;min-width:0!important;max-width:0!important;padding:0!important;margin:0!important;border:0!important}
+/* Keep the editable input focusable while its painted caret sits on the line's baseline. */
+${scope} :is(input.math-token-input,input[data-math-id]):focus{appearance:none;-webkit-appearance:none;outline:none!important;box-shadow:none!important}
+${scope} [data-math-empty-gap]{display:inline-block!important;position:relative;width:0!important;min-width:0!important;max-width:0!important;padding:0!important;margin:0!important;height:0;min-height:0;vertical-align:baseline}
+${scope} [data-math-empty-gap]>input{position:absolute!important;left:0;bottom:0;width:1px!important;min-width:0!important;max-width:1px!important;height:1px!important;min-height:0!important;padding:0!important;margin:0!important;border:0!important;opacity:0}
 ${scope} [data-math-empty-gap] .math-gap{min-width:0!important;width:0!important}
-${scope} [data-math-empty-gap]::after{content:"";position:absolute;left:0;top:0;width:8px;height:100%;cursor:text}
+${scope} [data-math-empty-gap]>:is(.math-cell-caret,.index-caret){left:0!important;top:auto!important;bottom:-.18em;height:1em!important}
 `;
   (root.head||root).append(style);
  }
@@ -79,10 +81,17 @@ ${scope} [data-math-empty-gap]::after{content:"";position:absolute;left:0;top:0;
  function boundaryAt(editor,x,y){
   const options=[];
   for(const node of editor.querySelectorAll('[data-after-caret]')){
-   const r=node.getBoundingClientRect(),room=Math.max(7,parseFloat(getComputedStyle(node).fontSize)*.25);
-   if(x>=r.right-.4&&x<=r.right+room&&y>=r.top&&y<=r.bottom)options.push({id:node.dataset.afterCaret,distance:Math.abs(x-r.right),area:r.width*r.height});
+   const r=node.getBoundingClientRect();
+   if(y<r.top||y>r.bottom)continue;
+   const room=Math.max(8,parseFloat(getComputedStyle(node).fontSize)*.35);
+   if(node.dataset.beforeCaret&&x>=r.left-room&&x<=r.left+.5){
+    options.push({id:node.dataset.beforeCaret,atEnd:true,distance:Math.abs(x-r.left),area:r.width*r.height});
+   }
+   if(node.dataset.afterCaret&&x>=r.right-.5&&x<=r.right+room){
+    options.push({id:node.dataset.afterCaret,atEnd:false,distance:Math.abs(x-r.right),area:r.width*r.height});
+   }
   }
-  options.sort((a,b)=>a.distance-b.distance||a.area-b.area);return options[0]?.id||null;
+  options.sort((a,b)=>a.distance-b.distance||a.area-b.area);return options[0]||null;
  }
  function reconcile(nodes,adapter,focus){
   // Rebuild fences in their final left-to-right order. Fractions, roots and

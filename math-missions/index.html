@@ -7,9 +7,10 @@
 <link rel="apple-touch-icon" href="art/algebra-town-icon.png?v=hut-1" sizes="180x180">
 <link rel="stylesheet" href="app.css?v=indices-1">
 <link rel="stylesheet" href="math-editor.css?v=shared-1" data-math-editor-style>
-<script src="math-brackets.js?v=order-1"></script>
+<script src="math-brackets.js?v=caret-1"></script>
+<script src="math-keyboard.js?v=1"></script>
 <script src="subject-catalog.js?v=2"></script>
-<script src="indices-core.js?v=unit-notation-1"></script><script src="indices-catalog.js?v=1"></script><script src="indices-ui.js?v=order-1"></script>
+<script src="indices-core.js?v=unit-notation-1"></script><script src="indices-catalog.js?v=1"></script><script src="indices-ui.js?v=caret-1"></script>
 </head><body><div id="missions-app">
   <header class="mm-header">
     <div class="mm-brand">
@@ -1153,7 +1154,7 @@ function mathEditorHTML(tokens,context='',counter={fraction:0,root:0,text:0}){
     if(t.kind==='group')return '<span class="editing-group" data-math-group="'+t.id+'" data-math-group-closed="'+t.closed+'" role="group" aria-label="Brackets">'+mathFenceHTML('left')+'<span class="editing-group-content" data-math-group-content data-math-level>'+mathEditorHTML(t.inside,'Inside brackets',counter)+'</span>'+(t.closed?mathFenceHTML('right'):'')+'</span>';
     if(t.kind==='fraction'){
       const n=++counter.fraction;
-      return '<span class="editing-fraction" data-after-caret="'+(tokens[index+1]?.id||'')+'" role="group" aria-label="Fraction '+n+'"><span class="math-slot numerator-slot" data-math-level>'+mathEditorHTML(t.numerator,'Numerator '+n,counter)+'</span><span class="math-slot denominator-slot" data-math-level>'+mathEditorHTML(t.denominator,'Denominator '+n,counter)+'</span></span>';
+      return '<span class="editing-fraction" data-before-caret="'+tokens[index-1].id+'" data-after-caret="'+tokens[index+1].id+'" role="group" aria-label="Fraction '+n+'"><span class="math-slot numerator-slot" data-math-level>'+mathEditorHTML(t.numerator,'Numerator '+n,counter)+'</span><span class="math-slot denominator-slot" data-math-level>'+mathEditorHTML(t.denominator,'Denominator '+n,counter)+'</span></span>';
     }
     if(t.kind==='root'){
       const n=++counter.root;
@@ -1417,13 +1418,7 @@ mount.pasteExpansionSource=source=>pasteMathSource(source,'expansion-input');
 
 // Shared popup for the four non-Indices working areas. This fragment is inserted
 // inside the equation engine, so it uses the same structured draft and checker.
-const labKeyboard=document.createElement('div');
-labKeyboard.className='lab-math-keyboard';
-labKeyboard.hidden=true;
-labKeyboard.setAttribute('role','group');
-labKeyboard.setAttribute('aria-label','Maths keyboard');
-labKeyboard.innerHTML='<div class="lab-keyboard-head"><strong>Maths keyboard</strong><span><button type="button" data-lab-device>Use device keyboard</button><button type="button" data-lab-close>Done</button></span></div><div class="lab-keyboard-grid"></div>';
-document.body.append(labKeyboard);
+const labKeyboard = window.createTownMathKeyboard(labKeyboardAction, () => labSetDeviceMode(true));
 const labTypingCaret=document.createElement('span');
 labTypingCaret.className='lab-typing-caret';labTypingCaret.hidden=true;
 labTypingCaret.setAttribute('aria-hidden','true');document.body.append(labTypingCaret);
@@ -1438,7 +1433,9 @@ function labKeyboardHideCarets(){
 function labKeyboardCaret(){
   labKeyboardHideCarets();
   const input=labKeyboardInput;
-  if(labKeyboard.hidden||labKeyboardDevice||!input?.isConnected||!input.getClientRects().length)return;
+  if(!input?.isConnected||!input.getClientRects().length)return;
+  const deviceGap=labKeyboardDevice&&input.parentElement.hasAttribute('data-math-empty-gap')&&input.getRootNode().activeElement===input;
+  if(!deviceGap&&(labKeyboard.hidden||labKeyboardDevice))return;
   const style=getComputedStyle(input),rect=input.getBoundingClientRect();
   const position=input.selectionEnd??input.value.length;
   const full=mathTextMeasure(input,input.value),prefix=mathTextMeasure(input,input.value.slice(0,position));
@@ -1580,50 +1577,19 @@ function labKeyboardAction(action){
   const start=input.selectionStart??input.value.length,end=input.selectionEnd??start;
   labKeyboardChange(input,{'−':'-','×':'*','÷':'/'}[action]||action,start,end);
 }
-function labKeyboardRender(){
-  const grid=labKeyboard.querySelector('.lab-keyboard-grid');grid.replaceChildren();
-  function panel(name){let element=document.createElement('div');element.className='lab-keyboard-panel lab-keyboard-'+name;grid.append(element);return element}
-  function key(parent,label,action,span=1,aria=label){
-    const button=document.createElement('button');button.type='button';button.setAttribute('aria-label',aria);
-    if(span>1)button.style.gridColumn='span '+span;
-    if(action==='fraction')button.innerHTML='<span class="lab-key-frac"><span>□</span><span>□</span></span>';
-    else if(action==='power')button.innerHTML='<span class="lab-key-power">a<sup>□</sup></span>';
-    else if(action==='square')button.innerHTML='<span class="lab-key-power">a<sup>2</sup></span>';
-    else if(action==='root'||action==='nth-root')button.innerHTML='<span class="lab-key-root">'+(action==='nth-root'?'<span class="lab-key-root-degree">□</span>':'')+'<span class="lab-key-root-sign"><svg viewBox="0 0 28 40" preserveAspectRatio="none" aria-hidden="true"><path d="M1 22 L7 22 L13 35 L27 2"/></svg></span><span class="lab-key-root-inside">□</span></span>';
-    else if(/^[a-z]$/.test(action))button.innerHTML='<math aria-hidden="true"><mi>'+label+'</mi></math>';
-    else button.textContent=label;
-    button.addEventListener('pointerdown',event=>event.preventDefault());
-    button.onclick=()=>labKeyboardAction(action);parent.append(button);
-  }
-  const math=panel('math');
-  function group(className){const section=document.createElement('div');section.className='lab-keyboard-group '+className;math.append(section);return section}
-  const wxyz=group('lab-keyboard-letters'),abcd=group('lab-keyboard-letters'),notation=group('lab-keyboard-notation');
-  for(const letter of 'wxyz')key(wxyz,letter,letter);
-  for(const letter of 'abcd')key(abcd,letter,letter);
-  key(notation,'(','(');key(notation,')',')');
-  key(notation,'±','±',1,'Insert plus or minus');key(notation,'fraction','fraction',1,'Insert fraction');
-  key(notation,'a²','square',1,'Insert square');key(notation,'aⁿ','power',1,'Insert exponent');
-  key(notation,'√','root',1,'Insert square root');key(notation,'ⁿ√','nth-root',1,'Insert nth root');
-  const numbers=panel('numbers');for(const n of '789456123')key(numbers,n,n);key(numbers,'0','0',3);
-  const operators=panel('operators');for(const sign of ['+','−','×','÷','='])key(operators,sign,sign);
-  const actions=panel('actions');key(actions,'←','left',1,'Move cursor left');key(actions,'→','right',1,'Move cursor right');key(actions,'⌫','delete',2,'Backspace');key(actions,'Check','check',2,'Check working');key(actions,'Done','done',2,'Close maths keyboard');
-  labKeyboardRefresh();
-}
 let sharedPointerCaret=null,sharedPointerVersion=0;
 function placeSharedMathCaret(event,editor){
   const gap=event.target.closest('[data-math-gap],[data-math-empty-gap]');
   const boundary=window.MathBracketLayout.boundaryAt(editor,event.clientX,event.clientY);
-  const explicit=boundary||gap?.dataset.mathGap||gap?.querySelector('input')?.dataset.mathToken;
-  const slot=event.target.closest('.math-slot,.editing-group-content,.editing-radicand,.editing-root-degree,.editing-power')||editor;
+  const explicit=boundary?.id||gap?.dataset.mathGap||gap?.querySelector('input')?.dataset.mathToken;
+  const slot=event.target.closest('[data-math-level]')||editor;
   const candidates=[...slot.querySelectorAll('input[data-math-token]:not([hidden])')];
   const distance=input=>{const ink=input.parentElement.querySelector('.math-token-ink'),r=(input.value?ink:input).getBoundingClientRect();const x=Math.max(r.left-event.clientX,0,event.clientX-r.right),y=Math.max(r.top-event.clientY,0,event.clientY-r.bottom);return x*x+y*y;};
   const input=(explicit&&editor.querySelector('[data-math-token="'+explicit+'"]'))||candidates.sort((a,b)=>distance(a)-distance(b))[0];if(!input)return;
   let position=0;for(const ch of input.parentElement.querySelectorAll('.math-ink-char')){const r=ch.getBoundingClientRect();if(event.clientX<r.left+r.width/2)break;position++;}
-  if(explicit)position=0;
+  if(explicit)position=boundary?.atEnd?input.value.length:0;
   sharedPointerCaret={id:input.dataset.mathToken,position,value:input.value,version:++sharedPointerVersion};focusMathCell(input.dataset.mathToken,position);
 }
-labKeyboardRender();
-labKeyboard.addEventListener('pointerdown',event=>{if(event.target.closest('button'))event.preventDefault();});
 for(const root of [host,lab]){
   root.addEventListener('click',event=>{
     if(labKeyboardDevice||!event.target.closest?.('.structured-math-editor')||!sharedPointerCaret)return;
@@ -1662,7 +1628,6 @@ for(const type of ['pointerup','pointercancel'])document.addEventListener(type,(
   labPointerDown=false;
   if(labPendingPosition){const position=labPendingPosition;labPendingPosition=null;requestAnimationFrame(position);}
 },true);
-labKeyboard.querySelector('[data-lab-close]').onclick=()=>labKeyboardAction('done');
 const labMathReturn=document.createElement('button');
 labMathReturn.type='button';labMathReturn.className='lab-math-return';labMathReturn.textContent='Use maths keyboard';labMathReturn.hidden=true;document.body.append(labMathReturn);
 function labSetDeviceMode(device){
@@ -1675,8 +1640,8 @@ function labSetDeviceMode(device){
     labKeyboardInput.blur();labKeyboardInput.focus({preventScroll:true});
     if(!device)labKeyboardOpen(labKeyboardInput);
   }
+  labKeyboardScheduleCaret();
 }
-labKeyboard.querySelector('[data-lab-device]').onclick=()=>labSetDeviceMode(true);
 labMathReturn.addEventListener('pointerdown',e=>e.preventDefault());
 labMathReturn.onclick=()=>labSetDeviceMode(false);
 document.addEventListener('click',event=>{
