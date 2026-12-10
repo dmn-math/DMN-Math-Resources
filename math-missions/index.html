@@ -1224,18 +1224,18 @@ function handleMathKey(event,id){
   if(event.key==='ArrowUp'&&parent?.slot==='denominator'){event.preventDefault();focusMathCell(mathLeaves(parent.fraction.numerator)[0].id);return}
   if(event.key==='ArrowRight'&&atEnd){let leaves=mathNavigationLeaves();if(leaves.at(-1)?.id!==id){event.preventDefault();moveMathFocus(id,1)}return}
   if(event.key==='ArrowLeft'&&atStart){let leaves=mathNavigationLeaves();if(leaves[0]?.id!==id){event.preventDefault();moveMathFocus(id,-1)}return}
-  if(event.key==='Backspace'&&atStart&&parent?.radical&&!serialiseMath(parent.radical.radicand)&&(!parent.radical.degree||!serialiseMath(parent.radical.degree))){event.preventDefault();let target=removeMathRoot(parent.radical.id);syncMathDraft();renderMathTree(target.id,target.caret);return}
-  if(event.key==='Backspace'&&atStart&&parent?.power&&!serialiseMath(parent.power.exponent)){event.preventDefault();let target=removeMathPower(parent.power.id);syncMathDraft();renderMathTree(target.id,target.caret);return}
-  if(event.key==='Backspace'&&atStart&&parent?.slot==='denominator'&&!serialiseMath(parent.fraction.denominator)){event.preventDefault();let target=unwrapMathFraction(parent.fraction.id);syncMathDraft();renderMathTree(target.id,target.caret);return}
-  if(event.key==='Backspace'&&atStart&&parent?.fraction&&!serialiseMath(parent.fraction.numerator)&&!serialiseMath(parent.fraction.denominator)){event.preventDefault();let target=removeMathFraction(parent.fraction.id);syncMathDraft();renderMathTree(target.id,target.caret);return}
+  if(event.key==='Backspace'&&atStart&&parent?.radical&&!serialiseMath(parent.radical.radicand)&&(!parent.radical.degree||!serialiseMath(parent.radical.degree))){event.preventDefault();let target=removeMathRoot(parent.radical.id);renderMathTree(target.id,target.caret);syncMathDraft();return}
+  if(event.key==='Backspace'&&atStart&&parent?.power&&!serialiseMath(parent.power.exponent)){event.preventDefault();let target=removeMathPower(parent.power.id);renderMathTree(target.id,target.caret);syncMathDraft();return}
+  if(event.key==='Backspace'&&atStart&&parent?.slot==='denominator'&&!serialiseMath(parent.fraction.denominator)){event.preventDefault();let target=unwrapMathFraction(parent.fraction.id);renderMathTree(target.id,target.caret);syncMathDraft();return}
+  if(event.key==='Backspace'&&atStart&&parent?.fraction&&!serialiseMath(parent.fraction.numerator)&&!serialiseMath(parent.fraction.denominator)){event.preventDefault();let target=removeMathFraction(parent.fraction.id);renderMathTree(target.id,target.caret);syncMathDraft();return}
   let adjacent=event.key==='Backspace'&&atStart?loc.list[loc.index-1]:event.key==='Delete'&&atEnd?loc.list[loc.index+1]:null;
   if(adjacent&&['root','fraction','power','group'].includes(adjacent.kind)){
     event.preventDefault();
     const target=adjacent.kind==='root'?removeMathRoot(adjacent.id):adjacent.kind==='power'?removeMathPower(adjacent.id):adjacent.kind==='group'?removeMathGroup(adjacent.id):removeMathFraction(adjacent.id);
-    syncMathDraft();renderMathTree(target.id,target.caret);return;
+    renderMathTree(target.id,target.caret);syncMathDraft();return;
   }
   if(event.key==='Backspace'&&atStart&&parent?.group&&loc.index===0&&!loc.token.value){
-    event.preventDefault();const target=unwrapMathStructure(parent.group.id,parent.group.inside);syncMathDraft();renderMathTree(target.id,target.caret);return;
+    event.preventDefault();const target=unwrapMathStructure(parent.group.id,parent.group.inside);renderMathTree(target.id,target.caret);syncMathDraft();return;
   }
   if(event.key==='Backspace'&&atStart){event.preventDefault();moveMathFocus(id,-1);}
 }
@@ -1299,7 +1299,7 @@ function insertMathNotation(kind){
     if(!target)return;
   }
   else{let selected=loc.token.value.slice(start,end),text=kind==='brackets'?'('+selected+')':'±';loc.token.value=loc.token.value.slice(0,start)+text+loc.token.value.slice(end);target=loc.token.id;caret=start+(kind==='plusminus'?1:selected?text.length:1)}
-  syncMathDraft();renderMathTree(target,caret);
+  renderMathTree(target,caret);syncMathDraft();
 }
 function mathFenceHTML(side){return '<span class="math-bracket-side" data-math-fence="'+side+'" aria-hidden="true"><svg viewBox="0 0 12 40" preserveAspectRatio="none"><path d="'+(side==='left'?'M11 1 C1 10 1 30 11 39':'M1 1 C11 10 11 30 1 39')+'"/></svg></span>';}
 function removeMathGroup(id){const loc=findMathToken(id);if(!loc)return null;loc.list.splice(loc.index,1);const target=loc.list[Math.min(loc.index,loc.list.length-1)];return {id:target.id,caret:0};}
@@ -1310,7 +1310,7 @@ function openMathGroup(pair=false){
   const group=newMathGroup(selected?mathTokensFromSource(selected):[newMathText(after),...loc.list.slice(loc.index+1)],pair||Boolean(selected));
   const entry=mathLeaves(group.inside)[0];
   loc.list.splice(loc.index,selected?1:loc.list.length-loc.index,newMathText(before),group,newMathText(selected?after:''));
-  syncMathDraft();renderMathTree(entry.id,0);
+  renderMathTree(entry.id,0);syncMathDraft();
 }
 function closeMathGroup(){
   const input=labKeyboardInput,loc=findMathToken(input?.dataset.mathToken);if(!loc)return false;
@@ -1321,7 +1321,7 @@ function closeMathGroup(){
     loc.token.value=loc.token.value.slice(0,pos);loc.list.splice(loc.index+1);parent.list.splice(parent.index+1,0,...tail);
   }
   if(parent.list[parent.index+1]?.kind!=='text')parent.list.splice(parent.index+1,0,newMathText(''));
-  const next=parent.list[parent.index+1];syncMathDraft();renderMathTree(next.id,0);return true;
+  const next=parent.list[parent.index+1];renderMathTree(next.id,0);syncMathDraft();return true;
 }
 function bindMathPowers(editor){
   for(const power of [...editor.querySelectorAll('.editing-power')]){
@@ -1343,9 +1343,8 @@ function refreshSharedMathLayout(){
     }
     labKeyboardScheduleCaret();});
 }
-// Render saved working from the same structure as the editable blank. In
-// particular, a product of separate fractions must not turn into one fraction.
-function writtenMathHTML(source){
+// Render typed and saved working with the same MathML structure.
+function writtenMathHTML(source,tokens){
   const row=items=>'<mrow>'+items.join('')+'</mrow>';
   function nodes(tokens){
     const out=[];
@@ -1366,9 +1365,16 @@ function writtenMathHTML(source){
     }
     return row(out);
   }
-  try{return '<math class="written-math" xmlns="http://www.w3.org/1998/Math/MathML">'+nodes(mathTokensFromSource(source))+'</math>';}catch{return esc(source);}
+  try{
+    const working=tokens??mathTokensFromSource(String(source).replace(/(?:√|sqrt)\s*(?=\()/g,'sqrt'));
+    return '<math class="written-math" xmlns="http://www.w3.org/1998/Math/MathML">'+nodes(working)+'</math>';
+  }catch{return esc(source);}
 }
 mount.formatWrittenMath=writtenMathHTML;
+function workingPreviewHTML(source){
+  const tokens=mathSourceActive()?undefined:mathTree;
+  return '<span class="preview-label">Preview</span><span class="working-math">'+writtenMathHTML(source,tokens)+'</span>';
+}
 // Algebra Town adapter: one active structured editor, original mission checkers.
 function mathTextMeasure(input,text){
   const style=getComputedStyle(input);let width=0;
@@ -1565,7 +1571,7 @@ function labKeyboardErase(){
     if(root?.undoOnBackspace&&start===end&&
       (root.degree?.[0]===loc.token&&start===0||root.radicand.at(-1)===loc.token&&start===loc.token.value.length)){
       const target=unwrapMathStructure(root.id,root.radicand);
-      syncMathDraft();renderMathTree(target.id,target.caret);
+      renderMathTree(target.id,target.caret);syncMathDraft();
       return;
     }
     if(start===end&&start===0){handleMathKey({currentTarget:input,key:'Backspace',preventDefault(){}},id);return}
@@ -1801,7 +1807,7 @@ function validateFreeEquation(source){
   return p;
 }
 function freeEquationHTML(source){return writtenMathHTML(source)}
-function showFreePreview(){let preview=$('free-preview');if(!preview)return;let text=freeDraft.trim();try{if(!text)throw Error();parseFreeEquation(text);preview.innerHTML='<span class="preview-label">Preview</span><span class="working-math">'+freeEquationHTML(text)+'</span>'}catch{preview.innerHTML='<span class="preview-placeholder">'+(text?'Complete your equation to see the mathematical preview.':'Use the symbols above to write your equation.')+'</span>'}}
+function showFreePreview(){let preview=$('free-preview');if(!preview)return;let text=freeDraft.trim();try{if(!text)throw Error();parseFreeEquation(text);preview.innerHTML=workingPreviewHTML(text)}catch{preview.innerHTML='<span class="preview-placeholder">'+(text?'Complete your equation to see the mathematical preview.':'Use the symbols above to write your equation.')+'</span>'}}
 function checkFreeWorking(){
   try{
     const issue=currentMathIssue();if(issue)throw Error(issue);
@@ -2395,7 +2401,10 @@ function subjectMath(text){try{return String(text).split(/\s+or\s+/i).map(part=>
 function subjectWorkingAnchor(selector){
   return $('subject-rows').querySelector(selector)||$('subject-rows').querySelector('.free-finished');
 }
-function subjectPreview(){let node=$('subject-preview');if(node)node.innerHTML=subjectDraft.trim()?'<span class="preview-label">Preview</span><span class="working-math">'+subjectMath(subjectDraft)+'</span>':'<span class="preview-placeholder">Write a complete equation, then press Check.</span>'}
+function subjectPreview(){
+  const preview=$('subject-preview');
+  if(preview)preview.innerHTML=subjectDraft.trim()?workingPreviewHTML(subjectDraft):'<span class="preview-placeholder">Write a complete equation, then press Check.</span>';
+}
 function subjectRender(){let done=subjectDone;
   $('subject-levels').innerHTML=Array.from({length:7},(_,i)=>'<button data-subject-level="'+(i+1)+'" class="'+(subjectLevel===i+1?'active':'')+'" aria-pressed="'+(subjectLevel===i+1)+'">Level '+(i+1)+'</button>').join('');lab.querySelectorAll('[data-subject-level]').forEach(b=>b.disabled=true);
   lab.querySelectorAll('[data-subject-mode]').forEach(b=>{let active=b.dataset.subjectMode===subjectMode;b.classList.toggle('active',active);b.setAttribute('aria-pressed',active);b.disabled=true});
